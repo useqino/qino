@@ -1,12 +1,17 @@
-import { describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 
 import { QinoPrimitiveMarker } from "../../data/globals";
 import { makeDummyCollection } from "../../test-utils/make-dummy-collection";
 import { makeDummyItem } from "../../test-utils/make-dummy-item";
 import { makeDummyTree } from "../../test-utils/make-dummy-tree";
+import { createFilesystemSource } from "../content-source/create-filesystem-source";
 import { parseRelationValue } from "./parse-relation-value";
 
-const ctx = { sourceFilePath: "/fixtures/post.json", relationKey: "author" };
+const ctx = {
+  source: createFilesystemSource(),
+  sourceFilePath: "/fixtures/post.json",
+  relationKey: "author",
+};
 
 describe("parseRelationValue", () => {
   test("throws with a fix-it hint on a leading slash", () => {
@@ -141,6 +146,30 @@ describe("tree target", () => {
       expect(() => parseRelationValue(value, meta, ctx)).toThrow(
         /author.*post\.json.*target tree "docs"/,
       );
+    },
+  );
+});
+
+describe("a relative contentFolder", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  // The filesystem source resolves it from the working directory, so a root
+  // path from the monorepo root still goes through it.
+  test.each(["src/content", "./src/content", "src/content/"])(
+    "reads a root path from the monorepo root with %s",
+    (contentFolder) => {
+      vi.spyOn(process, "cwd").mockReturnValue("/repo/apps/web");
+      const meta = {
+        ...makeDummyCollection({ directory: "authors", extension: ".json" })[
+          QinoPrimitiveMarker
+        ],
+        contentFolder,
+      };
+      expect(
+        parseRelationValue("apps/web/src/content/authors/jane.json", meta, ctx),
+      ).toBe("jane");
     },
   );
 });

@@ -1,5 +1,3 @@
-import nodePath from "node:path";
-
 import {
   DEFAULT_ORDER_FILE_NAME,
   META_FIELD_NAME,
@@ -25,6 +23,7 @@ import { toPagesMarkdownUrl } from "../../lib/pages/to-pages-markdown-url";
 import { toPagesUrl } from "../../lib/pages/to-pages-url";
 import { parseFile } from "../../lib/parse/parse-file";
 import { assertContentPath } from "../../lib/paths/assert-content-path";
+import { joinPath } from "../../lib/paths/join-path";
 import { addEntryStats } from "../../lib/stats/add-entry-stats";
 import { addEntryToc } from "../../lib/toc/add-entry-toc";
 import { validate } from "../../lib/validate/validate";
@@ -199,7 +198,7 @@ export function defineTree<
   const views = buildViews(params.views, "tree", treeRelations);
   const defaultResolveDepth = views?.default.resolveDepth ?? {};
   const resolvedOrderFileName = orderFileName ?? DEFAULT_ORDER_FILE_NAME;
-  const directoryPath = nodePath.join(ctx.contentFolder, directory);
+  const directoryPath = joinPath(ctx.contentFolder, directory);
   // Parsed files are shared by tree walks and entry reads. Stats and the table
   // of contents, which only entry reads need, are derived once per parse.
   const fileCache = createFileCache(loadContentSource);

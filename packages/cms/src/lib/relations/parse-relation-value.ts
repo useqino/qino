@@ -1,11 +1,12 @@
-import nodePath from "node:path";
-
 import { parseRelationValue as readRelationValue } from "@qino/tooling/relations";
 
 import { QinoPrimitives } from "../../data/globals";
+import type { ContentSource } from "../../types/content-source";
 import type { AnyPrimitiveMeta } from "../../types/utils";
 
 export type Context = {
+  /** Resolves the target's `contentFolder`, which root paths go through. */
+  source: ContentSource;
   sourceFilePath: string;
   relationKey: string;
   /** The raw value, when a `parse` callback turned it into `value`. */
@@ -14,8 +15,8 @@ export type Context = {
 
 /**
  * Reads a relation value with `@qino/tooling`'s rules, the ones the cloud UI
- * reads it with, against the target's `contentFolder` resolved from the
- * working directory.
+ * reads it with, against the target's `contentFolder` as the content source
+ * resolves it.
  */
 export function parseRelationValue(
   value: string,
@@ -35,7 +36,7 @@ export function parseRelationValue(
         };
 
   return readRelationValue(value, target, {
-    contentFolder: nodePath.resolve(targetMeta.contentFolder),
+    contentFolder: ctx.source.resolveContentFolder(targetMeta.contentFolder),
     owner: `Relation "${ctx.relationKey}" in ${ctx.sourceFilePath}${parsedFrom}`,
   });
 }

@@ -1,4 +1,5 @@
 import fs from "node:fs/promises";
+import nodePath from "node:path";
 
 import type { ContentSource, FolderEntry } from "../../types/content-source";
 import { readFileVersionSync } from "../cache/read-file-version-sync";
@@ -30,6 +31,8 @@ export function createFilesystemSource() {
       return entries;
     },
     isFile,
+    // From the working directory, as the CLI runs from the project's root.
+    resolveContentFolder: (contentFolder) => nodePath.resolve(contentFolder),
     readText: readTextFile,
     async observe(filePath) {
       const observed = await observeSize(filePath).catch(() => undefined);

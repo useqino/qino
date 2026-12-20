@@ -27,6 +27,11 @@ export type ContentSource = {
   /** A tree folder's files and subfolders, unsorted. Other kinds are left out. */
   readFolder: (folder: string) => Promise<Array<FolderEntry>>;
   isFile: (filePath: string) => Promise<boolean>;
+  /**
+   * `contentFolder` as relation values' root paths are matched against:
+   * absolute, or from the repository root.
+   */
+  resolveContentFolder: (contentFolder: string) => string;
   readText: (filePath: string) => Promise<string>;
   /** `undefined` when the file can't be observed, such as when it's missing. */
   observe: (filePath: string) => Promise<FileObservation | undefined>;
