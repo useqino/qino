@@ -162,6 +162,70 @@ describe("content snapshot", () => {
     expect(await notes.getAllSlugs()).toEqual(["one"]);
   }, 60_000);
 
+  test.each([
+    ["inside a repository", true],
+    ["outside a repository", false],
+  ])(
+    "%s, relation root paths from above the project match from the snapshot",
+    async (_, isRepository) => {
+      if (isRepository) await fs.mkdir(path.join(tmp, ".git"));
+      const project = path.join(tmp, "apps/web");
+      await createCliProject(project, {
+        "qino/index.ts": `
+        import { initQino } from "@qino/cms";
+        export default initQino({
+          contentFolder: "content",
+          mediaFolder: "public",
+          contentSnapshot: ${SNAPSHOT_LOADER},
+        });
+      `,
+        "qino/primitives.ts": `
+        import { z } from "zod";
+        import qino from "./index";
+        export const authors = qino.defineCollection({
+          directory: "authors", extension: ".json", schema: z.object({ name: z.string() }),
+        });
+        export const posts = qino.defineCollection({
+          directory: "posts", extension: ".md",
+          schema: z.object({ author: z.string() }), relations: { author: authors },
+        });
+      `,
+        "content/authors/jane.json": '{ "name": "Jane" }\n',
+        "content/posts/first.md":
+          "---\nauthor: apps/web/content/authors/jane.json\n---\n",
+      });
+      await runQinoBuild(project);
+      const snapshot = await fs.readFile(
+        path.join(project, "qino/_generated/content-snapshot.js"),
+        "utf8",
+      );
+      // Inside a repository, the path from its root: none from this machine.
+      expect(snapshot.includes(tmp)).toBe(!isRepository);
+      await fs.rm(path.join(project, "content"), { recursive: true });
+
+      const qino = initQino({
+        contentFolder: path.join(project, "content"),
+        mediaFolder: path.join(project, "public"),
+        contentSnapshot: () =>
+          import(path.join(project, "qino/_generated/content-snapshot.js")),
+      });
+      const authors = qino.defineCollection({
+        directory: "authors",
+        extension: ".json",
+        schema: z.object({ name: z.string() }),
+      });
+      const posts = qino.defineCollection({
+        directory: "posts",
+        extension: ".md",
+        schema: z.object({ author: z.string() }),
+        relations: { author: authors },
+      });
+
+      expect((await posts.getEntry("first")).author.name).toBe("Jane");
+    },
+    60_000,
+  );
+
   test("a snapshot in another format throws, saying to run qino build again", async () => {
     const { posts } = setup(async () => ({
       default: { qinoContentSnapshot: 0 },
@@ -186,7 +250,6 @@ describe("content snapshot", () => {
     expect(snapshot).toContain('\\"posts/first.md\\"');
     expect(snapshot).not.toContain(".hidden.md");
     expect(snapshot).not.toContain("notes.txt");
-    expect(snapshot).not.toContain(tmp);
     expect(
       await fs.readFile(path.join(generated, "content-snapshot.d.ts"), "utf8"),
     ).toContain('import type { ContentSnapshotLoader } from "@qino/cms";');
