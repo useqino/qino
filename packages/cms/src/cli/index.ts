@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 import { consola } from "consola";
 
-import { build } from "./build/build";
-import { isCi } from "./build/is-ci";
+import { toErrorMessage } from "../lib/errors/to-error-message";
+import { isDirectory } from "../lib/fs/is-directory";
+import { watchContent } from "../lib/fs/watch-content";
+import { runBuild } from "./build/run-build";
 import { check } from "./check/check";
 import { lint } from "./lint/lint";
 import { load } from "./load/load";
@@ -10,9 +12,10 @@ import { load } from "./load/load";
 const LINT = "lint";
 const CHECK = "check";
 const BUILD = "build";
+const WATCH = "--watch";
 
 async function main() {
-  const [command] = process.argv.slice(2);
+  const [command, ...flags] = process.argv.slice(2);
 
   switch (command) {
     case LINT: {
@@ -32,29 +35,42 @@ async function main() {
       return;
     }
     case BUILD: {
-      consola.start(`qino ${BUILD} starts`);
       const loaded = await load();
-      await lint(loaded);
-      // In CI, a stale config.json fails instead of being rewritten.
-      const isConfigFileChecked = isCi();
-      await check(loaded, { checkConfigFileFreshness: isConfigFileChecked });
-      await build(loaded, { isConfigFileChecked });
-      consola.success(`qino ${BUILD} done!`);
-      consola.log("");
+      if (!flags.includes(WATCH)) return runBuild(loaded);
+
+      const { contentFolder } = loaded.context;
+      let stopped = false;
+      const watcher = watchContent({
+        contentFolder,
+        onChange: () => runBuild(loaded),
+        async onError(err) {
+          consola.error(`Error: ${toErrorMessage(err)}`);
+          // Nothing is left to watch: fail, so a dev script notices.
+          if (!(await isDirectory(contentFolder))) {
+            stopped = true;
+            watcher.close();
+            process.exitCode = 1;
+          }
+        },
+      });
+      await watcher.firstRun;
+      if (stopped) return;
+      consola.info(
+        `Watching "${contentFolder}" for changes. A change under qino/ needs a restart.`,
+      );
       return;
     }
     default:
       consola.error(
         command
           ? `Unknown command: ${command}`
-          : `Usage: qino <command>\n\nCommands:\n  ${LINT}     Validate config, paths, and relations (no content read)\n  ${CHECK}    Validate content against schemas and check local media exists\n  ${BUILD}    Run lint + check, then generate types, the image manifest, and, if enabled, config.json and the llms.txt files`,
+          : `Usage: qino <command>\n\nCommands:\n  ${LINT}     Validate config, paths, and relations (no content read)\n  ${CHECK}    Validate content against schemas and check local media exists\n  ${BUILD}    Run lint + check, then generate types, the image manifest, and, if enabled, config.json and the llms.txt files\n           ${WATCH}  Build again whenever the content folder changes`,
       );
       process.exit(1);
   }
 }
 
 main().catch((err) => {
-  const message = err instanceof Error ? err.message : String(err);
-  consola.error(`Error: ${message}`);
+  consola.error(`Error: ${toErrorMessage(err)}`);
   process.exit(1);
 });

@@ -1,5 +1,6 @@
 import type { StandardJSONSchemaV1 } from "@standard-schema/spec";
 
+import { toErrorMessage } from "../../lib/errors/to-error-message";
 import type { ObjectSchema } from "../../types/schema";
 
 /**
@@ -22,9 +23,8 @@ export function serializeJsonSchema(schema: ObjectSchema, primitiveId: string) {
   try {
     return converter.input({ target: "draft-2020-12" });
   } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
     throw new Error(
-      `Schema of "${primitiveId}" can't be converted to JSON Schema: ${message}`,
+      `Schema of "${primitiveId}" can't be converted to JSON Schema: ${toErrorMessage(err)}`,
     );
   }
 }
