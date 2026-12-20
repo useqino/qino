@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
-# Prints the Cloudflare preview URL of a pushed commit once its Workers Builds
-# build succeeds: `apps/website/scripts/preview-url.sh [ref]`, HEAD by default.
-# That's the commit's own deployment URL when Cloudflare's comment on its PR
-# lists the commit, which it does for the PR's latest one. Otherwise, before a
-# PR exists for instance, it's the branch's preview URL, which serves the
-# branch's latest build. It reads the build's GitHub check run, so it works
-# before a PR exists. Exits 1 when the build doesn't succeed, deploys
-# production (main) rather than a preview, or doesn't finish in time.
+# Prints the Cloudflare URL of a pushed commit once its Workers Builds build
+# succeeds: `apps/website/scripts/preview-url.sh [ref]`, HEAD by default.
+# For a branch, that's the commit's own deployment URL when Cloudflare's comment
+# on its PR lists the commit, which it does for the PR's latest one. Otherwise,
+# before a PR exists for instance, it's the branch's preview URL, which serves
+# the branch's latest build. For a commit on main, such as a PR's merge commit,
+# it's production's URL, printed a minute after the deploy so the new version
+# has taken over. It reads the build's GitHub check run, so it works before a
+# PR exists. Exits 1 when the build doesn't succeed or doesn't finish in time.
 set -u
 sha=$(git rev-parse "${1:-HEAD}") || exit 2
 repo=$(gh repo view --json nameWithOwner -q .nameWithOwner) || exit 2
@@ -38,10 +39,17 @@ if [ "$conclusion" != success ]; then
   exit 1
 fi
 
-# The summary links the build under `/previews/<preview name>/builds/` for a
-# branch, and under `/production/builds/` for main.
+# The summary links the build under `/production/builds/` for main, and under
+# `/previews/<preview name>/builds/` for a branch.
+if [[ $summary == */production/builds/* ]]; then
+  # Requests reach the previous version for a few seconds after the deploy.
+  echo "$sha deployed production: waiting a minute for the new version to take over…" >&2
+  sleep 60
+  echo "https://$(sed -n 's/.*"pattern": "\([^"]*\)".*/\1/p' wrangler.jsonc)"
+  exit 0
+fi
 if [[ ! $summary =~ /previews/([a-z0-9-]+)/builds/ ]]; then
-  echo "$sha has no preview, only a production deploy: https://www.qino.works" >&2
+  echo "Workers Builds' build of $sha links neither a preview nor production: gh api repos/$repo/commits/$sha/check-runs" >&2
   exit 1
 fi
 branch_url="https://${BASH_REMATCH[1]}-$worker.$subdomain.workers.dev"

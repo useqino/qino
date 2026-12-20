@@ -109,3 +109,5 @@ When the PR changes how the website answers Markdown or HTML requests, or what a
 3. Fix the failures the change causes. Each one left belongs to an open issue; name it.
 
 Then report the PR URL, the list of commits, the branch name, and the preview's probe, page and scanner results.
+
+Once the user merges such a PR, run the same checks on production: `preview-url.sh <merge commit>` waits for the production deploy and prints production's URL.
