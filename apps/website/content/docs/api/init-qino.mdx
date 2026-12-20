@@ -145,11 +145,11 @@ export default initQino({
 ```
 
 - With the option set, `qino build` writes `qino/_generated/content-snapshot.js`, and a `content-snapshot.d.ts` that types it, after `check` passes, in CI too. It prints the snapshot's size, which counts toward the site's bundle.
-- Getters import the snapshot on their first read, and read only the snapshot from then on, never files. A file it doesn't hold is missing, as a file absent from disk is. Run `qino build` again after a content change, or `qino build --watch` while a dev server runs. See [Watch mode](/docs/guide/cli#watch-mode).
+- Getters read only the snapshot, never files. They call the loader on every read, which costs little once the module is imported, so a dev server that swaps in a rewritten snapshot is read from then on, and `incrementalEntries` rebuilds only the entries whose files changed. A file it doesn't hold is missing, as a file absent from disk is. Run `qino build` again after a content change, or `qino build --watch` while a dev server runs. See [Watch mode](/docs/guide/cli#watch-mode).
 - The CLI never calls the loader, and always reads files.
 - `@qino/cms` exports the loader's type, `ContentSnapshotLoader`.
 
-The snapshot holds collections for now: trees, items and images come in later releases.
+The snapshot holds collections, trees and items for now: images come in a later release.
 
 ## Throws
 

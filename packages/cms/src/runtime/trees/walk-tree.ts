@@ -6,6 +6,7 @@ import type { SupportedFileExtension } from "../../types/utils";
 import { buildNode, type ReadParsedFile } from "./build-node";
 import { getOrderFromFile } from "./get-order-from-file";
 import { getOrderedNodes } from "./get-ordered-nodes";
+import { isWalkedFolder } from "./is-walked-folder";
 
 type WalkTreeParams = {
   source: ContentSource;
@@ -51,8 +52,7 @@ async function walkFolder({
       const name = entry.name.slice(0, -params.extension.length);
       fileMap.set(name, joinPath(absFolder, entry.name));
     } else {
-      // A tree at the project root would otherwise walk dependencies and tooling folders.
-      if (entry.name == "node_modules" || entry.name.startsWith(".")) continue;
+      if (!isWalkedFolder(entry.name)) continue;
       const childRel = relFromRoot
         ? `${relFromRoot}/${entry.name}`
         : entry.name;

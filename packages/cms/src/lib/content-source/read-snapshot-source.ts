@@ -1,16 +1,15 @@
 import { CONTENT_SNAPSHOT_FORMAT } from "../../data/globals";
 import type {
   ContentSnapshot,
-  ContentSnapshotLoader,
+  ContentSnapshotExport,
 } from "../../types/content-snapshot";
 import { createSnapshotSource } from "./create-snapshot-source";
 
-/** Imports the content snapshot, and rejects one in another format. */
-export async function loadSnapshotSource(
-  contentSnapshot: ContentSnapshotLoader,
+/** A source reading the content snapshot, which must be in this format. */
+export function readSnapshotSource(
+  snapshot: ContentSnapshotExport,
   contentFolder: string,
 ) {
-  const { default: snapshot } = await contentSnapshot();
   const format = snapshot?.qinoContentSnapshot;
   // Strict: the module is untyped, and a string "1" isn't format 1.
   if (format !== CONTENT_SNAPSHOT_FORMAT) {
