@@ -1,6 +1,5 @@
-import nodePath from "node:path";
-
 import { unwrapSettled } from "../../lib/async/unwrap-settled";
+import { joinPath } from "../../lib/paths/join-path";
 import type { ContentSource } from "../../types/content-source";
 import type { TreeNode } from "../../types/tree";
 import type { SupportedFileExtension } from "../../types/utils";
@@ -50,14 +49,14 @@ async function walkFolder({
       if (entry.name == params.orderFileName) continue;
       if (!entry.name.endsWith(params.extension)) continue;
       const name = entry.name.slice(0, -params.extension.length);
-      fileMap.set(name, nodePath.join(absFolder, entry.name));
+      fileMap.set(name, joinPath(absFolder, entry.name));
     } else {
       // A tree at the project root would otherwise walk dependencies and tooling folders.
       if (entry.name == "node_modules" || entry.name.startsWith(".")) continue;
       const childRel = relFromRoot
         ? `${relFromRoot}/${entry.name}`
         : entry.name;
-      const childAbs = nodePath.join(absFolder, entry.name);
+      const childAbs = joinPath(absFolder, entry.name);
       folderWalks.set(
         entry.name,
         walkFolder({ params, absFolder: childAbs, relFromRoot: childRel }),

@@ -1,5 +1,3 @@
-import nodePath from "node:path";
-
 import {
   META_FIELD_NAME,
   QinoPrimitiveMarker,
@@ -29,6 +27,7 @@ import { copyPage } from "../../lib/pagination/copy-page";
 import { paginate } from "../../lib/pagination/paginate";
 import { parseFile } from "../../lib/parse/parse-file";
 import { assertContentPath } from "../../lib/paths/assert-content-path";
+import { joinPath } from "../../lib/paths/join-path";
 import { removeExtension } from "../../lib/paths/remove-extension";
 import { addEntryStats } from "../../lib/stats/add-entry-stats";
 import { addEntryToc } from "../../lib/toc/add-entry-toc";
@@ -188,7 +187,7 @@ export function defineCollection<
   assertNoRootViewSettings(params);
   const views = buildViews(params.views, "collection", collectionRelations);
   const defaultResolveDepth = views?.default.resolveDepth ?? {};
-  const collectionDirectory = nodePath.join(ctx.contentFolder, directory);
+  const collectionDirectory = joinPath(ctx.contentFolder, directory);
   // Per collection: two collections over one directory can parse it apart.
   const fileCache = createFileCache(loadContentSource);
   // Concurrent reads of one view, such as the pages a build renders at once,
@@ -248,9 +247,7 @@ export function defineCollection<
     const source = await loadContentSource();
     const paths = await source.listFiles(collectionDirectory, extension);
     // Frees removed and renamed files, which no read would ask for again.
-    fileCache.retain(
-      paths.map((path) => nodePath.join(collectionDirectory, path)),
-    );
+    fileCache.retain(paths.map((path) => joinPath(collectionDirectory, path)));
 
     return paths.map((path) => removeExtension(path) as SlugFor<Dir>).sort();
   }

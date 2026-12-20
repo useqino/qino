@@ -14,7 +14,8 @@ export type SizedObservation = {
 };
 
 /**
- * Where the runtime reads content from. A missing file rejects `readText` with
+ * Where the runtime reads content from, and how it resolves `contentFolder`
+ * for relation root paths, which needs the working directory on disk. A missing file rejects `readText` with
  * an error whose `code` is `"ENOENT"`, as Node's `fs` does, so callers tell it
  * apart from other failures the same way on every source.
  */
@@ -27,6 +28,11 @@ export type ContentSource = {
   /** A tree folder's files and subfolders, unsorted. Other kinds are left out. */
   readFolder: (folder: string) => Promise<Array<FolderEntry>>;
   isFile: (filePath: string) => Promise<boolean>;
+  /**
+   * `contentFolder` as relation values' root paths are matched against:
+   * absolute, or from the repository root.
+   */
+  resolveContentFolder: (contentFolder: string) => string;
   readText: (filePath: string) => Promise<string>;
   /** `undefined` when the file can't be observed, such as when it's missing. */
   observe: (filePath: string) => Promise<FileObservation | undefined>;

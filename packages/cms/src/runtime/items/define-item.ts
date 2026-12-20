@@ -1,5 +1,3 @@
-import nodePath from "node:path";
-
 import {
   META_FIELD_NAME,
   QinoPrimitiveMarker,
@@ -21,6 +19,8 @@ import { toMarkdownUrl } from "../../lib/pages/to-markdown-url";
 import { parseFile } from "../../lib/parse/parse-file";
 import { assertContentPath } from "../../lib/paths/assert-content-path";
 import { extractExtension } from "../../lib/paths/extract-extension";
+import { getBaseName } from "../../lib/paths/get-base-name";
+import { joinPath } from "../../lib/paths/join-path";
 import { removeExtension } from "../../lib/paths/remove-extension";
 import { addEntryStats } from "../../lib/stats/add-entry-stats";
 import { addEntryToc } from "../../lib/toc/add-entry-toc";
@@ -131,7 +131,7 @@ export function defineItem<
   assertContentPath(file, "file");
   const owner = `Item "${file}"`;
   // The title of an entry without one, in its page Markdown and llms.txt.
-  const fallbackTitle = removeExtension(nodePath.basename(file));
+  const fallbackTitle = removeExtension(getBaseName(file));
   const resolvedPage = resolveItemPage({
     page: params.page,
     siteUrl: ctx.siteUrl,
@@ -156,7 +156,7 @@ export function defineItem<
   const views = buildViews(params.views, "item", itemRelations);
   const defaultResolveDepth = views?.default.resolveDepth ?? {};
 
-  const absoluteFilePath = nodePath.join(
+  const absoluteFilePath = joinPath(
     ctx.contentFolder,
     file,
   ) as `${string}${Ext}`;

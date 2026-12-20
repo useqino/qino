@@ -1,5 +1,4 @@
-import nodePath from "node:path";
-
+import { joinPath } from "../../lib/paths/join-path";
 import type { ContentSource } from "../../types/content-source";
 import type { SupportedFileExtension } from "../../types/utils";
 
@@ -21,7 +20,7 @@ export async function getOrderFromFile({
   fileName,
   extension,
 }: GetOrderFromFileParams) {
-  const orderPath = nodePath.join(folder, fileName);
+  const orderPath = joinPath(folder, fileName);
   if (!(await source.isFile(orderPath))) return;
 
   const raw = await source.readText(orderPath);

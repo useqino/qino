@@ -1,5 +1,4 @@
-import nodePath from "node:path";
-
+import { getBaseName } from "../../lib/paths/get-base-name";
 import type { TreeNode } from "../../types/tree";
 import type { Slug, SupportedFileExtension } from "../../types/utils";
 
@@ -36,7 +35,7 @@ export async function buildNode({
   return {
     slug,
     title,
-    fileName: nodePath.basename(filePath),
+    fileName: getBaseName(filePath),
     filePath,
     children,
   } as const satisfies TreeNode;

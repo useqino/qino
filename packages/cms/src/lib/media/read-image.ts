@@ -1,5 +1,3 @@
-import nodePath from "node:path";
-
 import { normalizeMediaUrl } from "@qino/tooling/media";
 import { lookup } from "mrmime";
 
@@ -7,6 +5,7 @@ import { ABSENT_FILE_VERSION } from "../../data/globals";
 import type { ContentSource } from "../../types/content-source";
 import type { QinoImage } from "../../types/media";
 import type { DependencyCollector } from "../cache/create-dependency-collector";
+import { joinPath } from "../paths/join-path";
 import { describeMediaMismatch } from "./describe-media-mismatch";
 import { getImageManifestPath } from "./get-image-manifest-path";
 import { readImageManifest } from "./read-image-manifest";
@@ -43,7 +42,7 @@ export async function readImage({
   dependencies,
 }: ReadImageParams) {
   const mediaPath = normalizeMediaUrl(url);
-  const absolutePath = nodePath.join(mediaFolder, mediaPath);
+  const absolutePath = joinPath(mediaFolder, mediaPath);
   const observed = await source.observeMedia(absolutePath);
 
   // One observation serves the rule and the decode, so they describe the same file.
