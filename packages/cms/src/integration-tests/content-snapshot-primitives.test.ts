@@ -128,6 +128,33 @@ function importSnapshot(file = "content-snapshot.js") {
   ) as Promise<SnapshotModule>;
 }
 
+async function readTree({ docs }: ReturnType<typeof setup>) {
+  return docs.getFlatTree().catch((error: Error) => error.message);
+}
+
+/** The snapshot as `qino build` would write it with `key` deleted from disk. */
+function withoutPath(snapshot: ContentSnapshot, key: string) {
+  const inside = (path: string) => path == key || path.startsWith(`${key}/`);
+  const parent = key.includes("/") ? key.slice(0, key.lastIndexOf("/")) : "";
+  const name = key.slice(parent.length ? parent.length + 1 : 0);
+  return {
+    ...snapshot,
+    files: Object.fromEntries(
+      Object.entries(snapshot.files).filter(([path]) => !inside(path)),
+    ),
+    folders: Object.fromEntries(
+      Object.entries(snapshot.folders)
+        .filter(([path]) => !inside(path))
+        .map(([path, entries]) => [
+          path,
+          path == parent
+            ? entries.filter((entry) => entry.name != name)
+            : entries,
+        ]),
+    ),
+  };
+}
+
 async function readAll({ docs, about, posts }: ReturnType<typeof setup>) {
   const fail = (error: Error) => error.message;
   return {
@@ -187,6 +214,28 @@ test("an item file missing from the snapshot fails as a file missing from disk",
   expect(fromSnapshot).toBeInstanceOf(Error);
   expect((fromSnapshot as Error).message).toBe((fromFiles as Error).message);
 }, 60_000);
+
+test.each([
+  ["an order file", "docs/_order.json"],
+  ["a folder's sibling file", "docs/guide.md"],
+  ["a tree's folder", "docs"],
+])(
+  "%s missing from the snapshot reads as missing from disk",
+  async (_, key) => {
+    await runQinoBuild(tmp);
+    const { default: snapshot } = await importSnapshot();
+
+    await fs.rm(path.join(tmp, "content", key), { recursive: true });
+    const fromFiles = await readTree(setup());
+    await fs.rm(path.join(tmp, "content"), { recursive: true });
+    const fromSnapshot = await readTree(
+      setup(async () => ({ default: withoutPath(snapshot, key) })),
+    );
+
+    expect(fromSnapshot).toEqual(fromFiles);
+  },
+  60_000,
+);
 
 test("with incrementalEntries, a newer snapshot rebuilds only the entries whose files changed", async () => {
   await runQinoBuild(tmp);
