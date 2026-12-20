@@ -3,7 +3,7 @@ title: CLI
 description: The qino command, what each subcommand checks, and how to wire it into a build.
 ---
 
-`@qino/cms` installs a `qino` binary with three commands. There are no flags.
+`@qino/cms` installs a `qino` binary with three commands. `build` takes one flag, `--watch`.
 
 ```txt title="Terminal"
 Usage: qino <command>
@@ -12,6 +12,7 @@ Commands:
   lint     Validate config, paths, and relations (no content read)
   check    Validate content against schemas and check local media exists
   build    Run lint + check, then generate types, the image manifest, and, if enabled, config.json and the llms.txt files
+           --watch  Build again whenever the content folder changes
 ```
 
 ## Discovery
