@@ -17,6 +17,12 @@ updates:
       tanstack:
         patterns:
           - "@tanstack/*"
+      # The examples' Cloudflare Vite plugin and the website's Wrangler pin the
+      # same workerd: bump them together so the lockfile holds one.
+      cloudflare:
+        patterns:
+          - "wrangler"
+          - "@cloudflare/*"
       tailwind:
         patterns:
           - "tailwindcss"

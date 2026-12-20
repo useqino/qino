@@ -37,11 +37,27 @@
       ],
       "passThroughEnv": ["GITHUB_TOKEN"]
     },
+    "tanstack-start#build": {
+      "dependsOn": ["^build"],
+      "inputs": ["$TURBO_DEFAULT$", ".env*", "!content/.qino/**"],
+      "outputs": [
+        ".cloudflare/output/**",
+        "content/.qino/**",
+        "qino/_generated/**"
+      ],
+      "env": ["CI"]
+    },
     "check-types": {
       "dependsOn": ["^check-types"]
     },
+    "tanstack-start#check-types": {
+      "dependsOn": ["^check-types", "build"]
+    },
     "test": {
       "dependsOn": ["^build"]
+    },
+    "tanstack-start#test": {
+      "dependsOn": ["^build", "build"]
     },
     "@qino/tooling#test": {
       "dependsOn": ["^build", "next-js#build"],
