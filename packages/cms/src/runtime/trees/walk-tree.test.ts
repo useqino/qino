@@ -5,8 +5,11 @@ import nodePath from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { z } from "zod";
 
+import { createFilesystemSource } from "../../lib/content-source/create-filesystem-source";
 import { makeReadParsed } from "../../test-utils/make-read-parsed";
 import { walkTree } from "./walk-tree";
+
+const source = createFilesystemSource();
 
 const Schema = z.object({
   title: z.string(),
@@ -35,6 +38,7 @@ describe("walkTree", () => {
     await writeMd(tmp, "introduction", "Introduction");
 
     const nodes = await walkTree({
+      source,
       directoryPath: tmp,
       readParsed: makeReadParsed(Schema),
       extension: ".md",
@@ -56,6 +60,7 @@ describe("walkTree", () => {
     );
 
     const nodes = await walkTree({
+      source,
       directoryPath: tmp,
       readParsed: makeReadParsed(Schema),
       extension: ".md",
@@ -80,6 +85,7 @@ describe("walkTree", () => {
     await writeMd(guidesDir, "mutations", "Mutations");
 
     const nodes = await walkTree({
+      source,
       directoryPath: tmp,
       readParsed: makeReadParsed(Schema),
       extension: ".md",
@@ -99,6 +105,7 @@ describe("walkTree", () => {
     await fs.mkdir(nodePath.join(tmp, "introduction"));
 
     const nodes = await walkTree({
+      source,
       directoryPath: tmp,
       readParsed: makeReadParsed(Schema),
       extension: ".md",
@@ -119,6 +126,7 @@ describe("walkTree", () => {
 
     await expect(
       walkTree({
+        source,
         directoryPath: tmp,
         readParsed: makeReadParsed(Schema),
         extension: ".md",
@@ -139,6 +147,7 @@ describe("walkTree", () => {
 
     await expect(
       walkTree({
+        source,
         directoryPath: tmp,
         readParsed: makeReadParsed(Schema),
         extension: ".md",
@@ -154,6 +163,7 @@ describe("walkTree", () => {
     await fs.writeFile(nodePath.join(tmp, "README.txt"), "ignored");
 
     const nodes = await walkTree({
+      source,
       directoryPath: tmp,
       readParsed: makeReadParsed(Schema),
       extension: ".md",
@@ -176,6 +186,7 @@ describe("walkTree", () => {
     await writeMd(gitDir, "x", "X");
 
     const nodes = await walkTree({
+      source,
       directoryPath: tmp,
       readParsed: makeReadParsed(Schema),
       extension: ".md",
@@ -211,6 +222,7 @@ describe("walkTree", () => {
 
     function walk(reader: ReturnType<typeof makeTimedReader>) {
       return walkTree({
+        source,
         directoryPath: tmp,
         readParsed: reader.readParsed,
         extension: ".md",

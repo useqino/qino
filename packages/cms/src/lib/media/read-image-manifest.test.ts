@@ -5,7 +5,10 @@ import nodePath from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 
 import { createDependencyCollector } from "../cache/create-dependency-collector";
+import { createFilesystemSource } from "../content-source/create-filesystem-source";
 import { readImageManifest } from "./read-image-manifest";
+
+const source = createFilesystemSource();
 
 let tmp: string;
 let manifestPath: string;
@@ -23,26 +26,28 @@ const recorded = { size: 120, width: 4, height: 2 };
 
 describe("readImageManifest", () => {
   test("is undefined when there's none", async () => {
-    expect(await readImageManifest(manifestPath)).toBeUndefined();
+    expect(await readImageManifest(source, manifestPath)).toBeUndefined();
   });
 
   test("reads it, recording it with its stat", async () => {
     await fs.writeFile(manifestPath, JSON.stringify({ "/a.png": recorded }));
     const dependencies = createDependencyCollector();
 
-    expect(await readImageManifest(manifestPath, dependencies)).toEqual({
-      "/a.png": recorded,
-    });
+    expect(await readImageManifest(source, manifestPath, dependencies)).toEqual(
+      {
+        "/a.png": recorded,
+      },
+    );
     expect([...dependencies.observations.keys()]).toEqual([manifestPath]);
     expect(dependencies.isReusable()).toBe(true);
   });
 
   test("reads it again once rewritten", async () => {
     await fs.writeFile(manifestPath, JSON.stringify({ "/a.png": recorded }));
-    await readImageManifest(manifestPath);
+    await readImageManifest(source, manifestPath);
     await fs.writeFile(manifestPath, JSON.stringify({ "/b.png": recorded }));
 
-    expect(await readImageManifest(manifestPath)).toEqual({
+    expect(await readImageManifest(source, manifestPath)).toEqual({
       "/b.png": recorded,
     });
   });
@@ -59,7 +64,7 @@ describe("readImageManifest", () => {
   ])("fails on %j, naming the file and qino build", async (data) => {
     await fs.writeFile(manifestPath, data);
 
-    await expect(readImageManifest(manifestPath)).rejects.toThrow(
+    await expect(readImageManifest(source, manifestPath)).rejects.toThrow(
       `"${manifestPath}" isn't a valid image manifest. Run \`qino build\` to write it again.`,
     );
   });

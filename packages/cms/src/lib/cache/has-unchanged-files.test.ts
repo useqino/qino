@@ -5,8 +5,11 @@ import nodePath from "node:path";
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
+import { createFilesystemSource } from "../content-source/create-filesystem-source";
 import { hasUnchangedFiles } from "./has-unchanged-files";
 import { observeFile } from "./observe-file";
+
+const source = createFilesystemSource();
 
 let tmp: string;
 let filePath: string;
@@ -31,7 +34,7 @@ describe("hasUnchangedFiles", () => {
   test("is true while every file keeps its observed version", async () => {
     const dependencies = new Map([[filePath, await observe(filePath)]]);
 
-    expect(hasUnchangedFiles(dependencies, new Map())).toBe(true);
+    expect(hasUnchangedFiles(source, dependencies, new Map())).toBe(true);
   });
 
   test("is false once a file's version changes", async () => {
@@ -39,14 +42,14 @@ describe("hasUnchangedFiles", () => {
     await fs.writeFile(filePath, "second!");
     await fs.utimes(filePath, 1_000, 1_000);
 
-    expect(hasUnchangedFiles(dependencies, new Map())).toBe(false);
+    expect(hasUnchangedFiles(source, dependencies, new Map())).toBe(false);
   });
 
   test("is false for a file observed within 2s of an edit, even unchanged", async () => {
     const observation = { ...(await observe(filePath)), untrusted: true };
 
     expect(
-      hasUnchangedFiles(new Map([[filePath, observation]]), new Map()),
+      hasUnchangedFiles(source, new Map([[filePath, observation]]), new Map()),
     ).toBe(false);
   });
 
@@ -56,10 +59,10 @@ describe("hasUnchangedFiles", () => {
       throw Object.assign(new Error("EACCES"), { code: "EACCES" });
     });
 
-    expect(hasUnchangedFiles(dependencies, new Map())).toBe(false);
+    expect(hasUnchangedFiles(source, dependencies, new Map())).toBe(false);
     statSync.mockRestore();
     await fs.rm(filePath);
-    expect(hasUnchangedFiles(dependencies, new Map())).toBe(false);
+    expect(hasUnchangedFiles(source, dependencies, new Map())).toBe(false);
   });
 
   test("stats each file once across the entries that share a call's versions", async () => {
@@ -67,8 +70,8 @@ describe("hasUnchangedFiles", () => {
     const versions = new Map<string, string | undefined>();
     const statSync = vi.spyOn(fsSync, "statSync");
 
-    expect(hasUnchangedFiles(dependencies, versions)).toBe(true);
-    expect(hasUnchangedFiles(dependencies, versions)).toBe(true);
+    expect(hasUnchangedFiles(source, dependencies, versions)).toBe(true);
+    expect(hasUnchangedFiles(source, dependencies, versions)).toBe(true);
     expect(statSync).toHaveBeenCalledTimes(1);
   });
 });

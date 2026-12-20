@@ -1,6 +1,7 @@
 import { isLocalMediaUrl } from "@qino/tooling/media";
 import { parsePath } from "@qino/tooling/relations";
 
+import type { LoadContentSource } from "../../types/content-source";
 import type { AnyMediaConfig } from "../../types/media";
 import type { DependencyCollector } from "../cache/create-dependency-collector";
 import { applyParse } from "../parse/apply-parse";
@@ -16,7 +17,9 @@ type ResolveEntryMediaParams<Entry> = {
   /** Where the image manifest is read from, for images missing from `mediaFolder`. */
   contentFolder: string;
   filePath: string;
-  /** Records each image file read, with the stat it was checked against. */
+  /** Where image files and the image manifest are read from. */
+  loadContentSource: LoadContentSource;
+  /** Records each image file read, with the observation it was checked against. */
   dependencies?: DependencyCollector;
 };
 
@@ -33,6 +36,7 @@ export async function resolveEntryMedia<Entry>({
   mediaFolder,
   contentFolder,
   filePath,
+  loadContentSource,
   dependencies,
 }: ResolveEntryMediaParams<Entry>) {
   let value: unknown = entry;
@@ -87,6 +91,7 @@ export async function resolveEntryMedia<Entry>({
 
         try {
           return await readImage({
+            source: await loadContentSource(),
             url,
             rule: { accepted, maxSize: maxBytes },
             mediaFolder,

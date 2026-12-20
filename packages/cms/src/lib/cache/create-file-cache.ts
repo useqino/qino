@@ -1,8 +1,5 @@
-import fs from "node:fs/promises";
-
-import { readTextFile } from "../fs/read-text-file";
+import type { LoadContentSource } from "../../types/content-source";
 import type { DependencyCollector } from "./create-dependency-collector";
-import { observeFile } from "./observe-file";
 
 type FileLoader<Value> = (data: string) => Promise<Value>;
 
@@ -21,32 +18,29 @@ type FileCacheSlot = {
  * than grow it, and a missing file or `retain` drops it. A rejected load is
  * dropped too, so the next read retries it.
  */
-export function createFileCache() {
+export function createFileCache(loadContentSource: LoadContentSource) {
   const slots = new Map<string, FileCacheSlot>();
 
   return { read, retain };
 
   /**
-   * Reads a file's value. `dependencies` records the stat this read took
-   * before using the file, so a listing can tell later whether it changed.
+   * Reads a file's value. `dependencies` records the observation this read
+   * took before using the file, so a listing can tell later whether it changed.
    */
   async function read<Value>(
     filePath: string,
     load: FileLoader<Value>,
     dependencies?: DependencyCollector,
   ) {
-    const now = Date.now();
-    // A missing file fails in readFile, with the error an uncached read throws.
-    const stats = await fs
-      .stat(filePath, { bigint: true })
-      .catch(() => undefined);
-    if (!stats) {
+    const source = await loadContentSource();
+    // A missing file fails in readText, with the error an uncached read throws.
+    const observation = await source.observe(filePath);
+    if (!observation) {
       dependencies?.record(filePath);
       slots.delete(filePath);
-      return load(await readTextFile(filePath));
+      return load(await source.readText(filePath));
     }
 
-    const observation = observeFile(stats, now);
     dependencies?.record(filePath, observation);
     const { version, untrusted: recent } = observation;
     const slot = slots.get(filePath);
@@ -54,7 +48,7 @@ export function createFileCache() {
       return slot.value as Promise<Value>;
     }
 
-    const text = readTextFile(filePath);
+    const text = source.readText(filePath);
     if (slot?.version == version && slot.text) {
       const [cached, data] = await Promise.all([
         slot.text.catch(() => undefined),
@@ -88,3 +82,5 @@ export function createFileCache() {
     }
   }
 }
+
+export type FileCache = ReturnType<typeof createFileCache>;

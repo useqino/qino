@@ -4,6 +4,7 @@ import nodePath from "node:path";
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
+import { loadContentSource } from "../content-source/load-content-source";
 import { createDependencyCollector } from "./create-dependency-collector";
 import { createFileCache } from "./create-file-cache";
 
@@ -37,7 +38,7 @@ function makeLoader() {
 
 describe("createFileCache", () => {
   test("loads from the file's text once while the file is unchanged", async () => {
-    const cache = createFileCache();
+    const cache = createFileCache(loadContentSource);
     const load = makeLoader();
     await touch(filePath, 1_000);
     const readFile = vi.spyOn(fs, "readFile");
@@ -50,7 +51,7 @@ describe("createFileCache", () => {
   });
 
   test("shares one pending load between concurrent reads", async () => {
-    const cache = createFileCache();
+    const cache = createFileCache(loadContentSource);
     const load = makeLoader();
     await touch(filePath, 1_000);
 
@@ -59,7 +60,7 @@ describe("createFileCache", () => {
   });
 
   test("reloads after the mtime changes", async () => {
-    const cache = createFileCache();
+    const cache = createFileCache(loadContentSource);
     const load = makeLoader();
     await touch(filePath, 1_000);
     await cache.read(filePath, load);
@@ -72,7 +73,7 @@ describe("createFileCache", () => {
   });
 
   test("reloads after the size changes, even with the same mtime", async () => {
-    const cache = createFileCache();
+    const cache = createFileCache(loadContentSource);
     const load = makeLoader();
     await touch(filePath, 1_000);
     await cache.read(filePath, load);
@@ -84,7 +85,7 @@ describe("createFileCache", () => {
   });
 
   test("reloads after an atomic replace keeps the mtime and size", async () => {
-    const cache = createFileCache();
+    const cache = createFileCache(loadContentSource);
     const load = makeLoader();
     await touch(filePath, 1_000);
     await cache.read(filePath, load);
@@ -98,7 +99,7 @@ describe("createFileCache", () => {
   });
 
   test("reloads a recent same-size rewrite that keeps every stat", async () => {
-    const cache = createFileCache();
+    const cache = createFileCache(loadContentSource);
     const load = makeLoader();
     const seconds = recentSeconds();
     await touch(filePath, seconds);
@@ -112,7 +113,7 @@ describe("createFileCache", () => {
   });
 
   test("shares one reload between concurrent reads of a same-stat rewrite", async () => {
-    const cache = createFileCache();
+    const cache = createFileCache(loadContentSource);
     const load = makeLoader();
     const seconds = recentSeconds();
     await touch(filePath, seconds);
@@ -127,7 +128,7 @@ describe("createFileCache", () => {
   });
 
   test("compares a recent file's text instead of reloading it when unchanged", async () => {
-    const cache = createFileCache();
+    const cache = createFileCache(loadContentSource);
     const load = makeLoader();
     await touch(filePath, recentSeconds());
     const readFile = vi.spyOn(fs, "readFile");
@@ -139,7 +140,7 @@ describe("createFileCache", () => {
   });
 
   test("trusts a recent file's stats again once its mtime is old enough", async () => {
-    const cache = createFileCache();
+    const cache = createFileCache(loadContentSource);
     const load = makeLoader();
     const seconds = recentSeconds();
     await touch(filePath, seconds);
@@ -155,7 +156,7 @@ describe("createFileCache", () => {
   });
 
   test("drops a rejected load so the next read retries", async () => {
-    const cache = createFileCache();
+    const cache = createFileCache(loadContentSource);
     const failure = new Error("Parse failed");
     const load = vi
       .fn<(data: string) => Promise<string>>()
@@ -168,7 +169,7 @@ describe("createFileCache", () => {
   });
 
   test("throws readFile's error for a missing file without caching", async () => {
-    const cache = createFileCache();
+    const cache = createFileCache(loadContentSource);
     const missing = nodePath.join(tmp, "missing.md");
     const load = makeLoader();
 
@@ -190,7 +191,7 @@ describe("createFileCache", () => {
     }
 
     test("keeps the slot when nothing drops it", async () => {
-      const cache = createFileCache();
+      const cache = createFileCache(loadContentSource);
       const load = makeLoader();
       await touch(filePath, 1_000);
       await cache.read(filePath, load);
@@ -202,7 +203,7 @@ describe("createFileCache", () => {
     });
 
     test("drops the slot of a file a read finds missing", async () => {
-      const cache = createFileCache();
+      const cache = createFileCache(loadContentSource);
       const load = makeLoader();
       await touch(filePath, 1_000);
       await cache.read(filePath, load);
@@ -216,7 +217,7 @@ describe("createFileCache", () => {
     });
 
     test("retain drops the slots of paths it isn't given", async () => {
-      const cache = createFileCache();
+      const cache = createFileCache(loadContentSource);
       const load = makeLoader();
       const otherPath = nodePath.join(tmp, "other.md");
       await fs.writeFile(otherPath, "other");
@@ -238,13 +239,13 @@ describe("createFileCache", () => {
     const load = makeLoader();
     await touch(filePath, 1_000);
 
-    await createFileCache().read(filePath, load);
-    await createFileCache().read(filePath, load);
+    await createFileCache(loadContentSource).read(filePath, load);
+    await createFileCache(loadContentSource).read(filePath, load);
     expect(load).toHaveBeenCalledTimes(2);
   });
 
   test("records the stat each read took before using the file", async () => {
-    const cache = createFileCache();
+    const cache = createFileCache(loadContentSource);
     await touch(filePath, 1_000);
     const first = createDependencyCollector();
     const second = createDependencyCollector();
@@ -262,7 +263,7 @@ describe("createFileCache", () => {
   });
 
   test("marks a read just after an edit untrusted, and a missing file unreusable", async () => {
-    const cache = createFileCache();
+    const cache = createFileCache(loadContentSource);
     // A fixed clock, so the read is within 2s of the mtime however slow.
     const now = Date.now();
     vi.spyOn(Date, "now").mockReturnValue(now);
