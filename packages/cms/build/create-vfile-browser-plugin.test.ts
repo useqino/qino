@@ -4,10 +4,9 @@ import { expect, test } from "vitest";
 
 import { createVfileBrowserPlugin } from "./create-vfile-browser-plugin";
 
-const resolveId = createVfileBrowserPlugin().resolveId as (
-  source: string,
-  importer?: string,
-) => string | undefined;
+type ResolveId = (source: string, importer?: string) => string | undefined;
+
+const resolveId = createVfileBrowserPlugin().resolveId as ResolveId;
 const vfile = path.join("/repo", "node_modules", "vfile");
 
 test.each(["#minpath", "#minproc", "#minurl"])(

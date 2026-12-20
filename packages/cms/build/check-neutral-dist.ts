@@ -12,6 +12,7 @@ import { findNodeReferences } from "./find-node-references";
 
 const packageRoot = fileURLToPath(new URL("..", import.meta.url));
 const builtins = new Set(builtinModules);
+const FILESYSTEM_SOURCE_CHUNK = /^\.\/create-filesystem-source-[^/]+\.mjs$/;
 const problems = new Set<string>();
 const relative = (id: string) => path.relative(packageRoot, id);
 
@@ -19,11 +20,20 @@ const bundle = await Rolldown.rolldown({
   input: path.join(packageRoot, "dist/index.mjs"),
   platform: "neutral",
   logLevel: "silent",
-  external: (id) => /[\\/]create-filesystem-source-[^\\/]+\.mjs$/.test(id),
   plugins: [
     {
       name: "qino:node-builtins",
-      resolveId(source, importer) {
+      resolveId(source, importer, { kind }) {
+        // Only a dynamic import may reach the filesystem source: a site
+        // without a filesystem never calls it.
+        if (FILESYSTEM_SOURCE_CHUNK.test(source)) {
+          if (kind != "dynamic-import") {
+            problems.add(
+              `${relative(importer ?? "")} imports "${source}" statically`,
+            );
+          }
+          return { id: source, external: true };
+        }
         const [name = source] = source.split("/");
         if (source.startsWith("node:") || builtins.has(name)) {
           problems.add(`${relative(importer ?? "")} imports "${source}"`);

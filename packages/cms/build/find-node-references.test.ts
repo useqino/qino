@@ -9,6 +9,8 @@ test.each([
   ["const value = { Buffer };", ["Buffer"]],
   ["setImmediate(run); setImmediate(run);", ["setImmediate"]],
   ["const fs = require('fs');", ["require"]],
+  ["function run(process) { process.exit(); } process.cwd();", ["process"]],
+  ["{ const Buffer = 1; } Buffer.from('x');", ["Buffer"]],
 ])("finds the Node globals %j uses", (code, names) => {
   expect(findNodeReferences(code)).toEqual(names);
 });
