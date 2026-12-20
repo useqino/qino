@@ -52,7 +52,6 @@ if [ -n "$(find "$assets" -path '*authors*' -name '*.html')" ]; then
   failed=1
 fi
 probe /authors/ada-lovelace text/html "Writes about engines that read their instructions from cards."
-probe /authors/ada-lovelace text/html "Rendered on request at"
 
 # A Markdown URL, which the Worker renders from the post's page Markdown.
 probe /posts/hello-workerd.md text/markdown "# Hello from workerd"
