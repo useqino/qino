@@ -43,12 +43,11 @@ for page in "${pages[@]}"; do
     cat "$console" >&2
     exit 2
   fi
-  # One message per line, without Vercel's analytics scripts, which don't load
-  # off Vercel until #466 removes them.
+  # One message per line.
   messages=$(
     awk '
       { record = record (record == "" ? "" : " ") $0 }
-      /", source: / { if (record !~ /^"\[Vercel /) print record; record = "" }
+      /", source: / { print record; record = "" }
     ' "$console"
   )
   problems=()

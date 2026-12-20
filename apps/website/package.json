@@ -19,8 +19,6 @@
     "@tanstack/react-router": "1.171.0",
     "@tanstack/react-start": "1.170.1",
     "@tanstack/start-static-server-functions": "1.167.45",
-    "@vercel/analytics": "2.0.1",
-    "@vercel/speed-insights": "2.1.1",
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
     "forminit": "0.2.4",

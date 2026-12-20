@@ -19,17 +19,20 @@ Use the workspace commands so qino resolves its content and config relative to
 Vite runs. Keep `src/routeTree.gen.ts` in version control; Vite regenerates it.
 
 The build prerenders every page, and every page's Markdown, into Nitro's public
-output (`.output/public` locally, `.vercel/output/static` with the Vercel preset):
-Cloudflare renders nothing on request (ADR 0003). `/contentlayer-exit` is
-prerendered generic, and its `?repo=` query personalises it in the browser.
+output, `.output/public`: Cloudflare renders nothing on request (ADR 0003).
+Workers Builds deploys `main` to production at `www.qino.works`, and every other
+branch to a preview on workers.dev, and Cloudflare Web Analytics, set up on the
+zone, measures visits and Core Web Vitals without a script in the site.
+`/contentlayer-exit` is prerendered generic, and its `?repo=` query personalises
+it in the browser.
 `/migrate-from-contentlayer` redirects to it through `_redirects`.
 
 The docs tree and compiled MDX are also generated during prerendering using
 TanStack's experimental static-server-functions middleware. Production client
 navigation fetches these results from `/__tsr/staticServerFnCache/*.json` rather
-than compiling MDX through a server-function request. Deploy these assets alongside
-the HTML; Nitro includes them in Vercel's static output. Keep the Start server
-runtime for redirects and requests that are not prerendered.
+than compiling MDX through a server-function request, so they deploy with the
+HTML in `.output/public`. The Start server runtime only runs in `vite dev` and
+during prerendering.
 
 `pnpm --filter website preview` runs `wrangler dev` for local production checks:
 it serves `.output/public` through the Cloudflare Worker in `src/worker`, which
@@ -71,18 +74,16 @@ SEO and LLM endpoints:
   when `Accept` prefers `text/markdown`, through `negotiateMarkdown`. Their
   `pages`, with `markdownComponents` for `InstallBox` and `LinkGrid`, live
   in `qino/`, and each page advertises its Markdown URL with
-  `<link rel="alternate">`. Markdown URLs with a "View Markdown" link are
-  prerendered through the crawler; the rest are served by the Start runtime.
-  Both stay out of the sitemap.
-- On Vercel, a prerendered page is served before any route runs, so
-  `src/lib/vercel-markdown-routes.ts` negotiates for it: Vercel rewrites an
-  `Accept` that lists Markdown first to the Markdown URL, `/` included, and adds
-  `Vary: Accept` and a `Link` to the Markdown URL; the homepage's also links
-  `llms.txt`. A Markdown URL that wasn't prerendered falls through to the Start
-  runtime. The rewrite can't weigh q-values, unlike `negotiateMarkdown`.
+  `<link rel="alternate">`. Every Markdown URL is prerendered, and stays out of
+  the sitemap. On Cloudflare, the Worker negotiates; in `vite dev`, the routes
+  do.
 - `src/start.ts`'s request middlewares make HTML the fallback for an `Accept`
   that names neither HTML nor `*/*`, which TanStack Start would answer with
   406, and turn a 404 into qino's Markdown 404 when the request wants Markdown.
+  They run in `vite dev` and during prerendering; the `tanstack-start` docs
+  recipe quotes them.
+- `src/recipes/nitro-on-vercel/` holds the tested source the `nitro-on-vercel`
+  docs recipe quotes.
 - `public/og.png` (1200×630), `public/favicon.svg` and `public/apple-touch-icon.png`
   are referenced from the root route. `apple-touch-icon.png` (270×270) is also
   the Organization's logo, so Google needs it at 112×112 or more.

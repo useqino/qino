@@ -9,11 +9,8 @@ set -u
 cd "$(dirname "$0")/.." || exit 2
 markers=(contentFolder getPageMarkdown "for the pages that do")
 
-assets=()
-for dir in .output/public/assets .vercel/output/static/assets; do
-  if ls "$dir"/*.js >/dev/null 2>&1; then assets+=("$dir"); fi
-done
-if [ ${#assets[@]} = 0 ]; then
+assets=.output/public/assets
+if ! ls "$assets"/*.js >/dev/null 2>&1; then
   echo "no client scripts: build the website first" >&2
   exit 2
 fi
@@ -25,7 +22,7 @@ for marker in "${markers[@]}"; do
     echo "@qino/cms no longer contains \"$marker\": pick another marker" >&2
     failed=1
   fi
-  files=$(grep -rlF -- "$marker" "${assets[@]}")
+  files=$(grep -rlF -- "$marker" "$assets")
   if [ -n "$files" ]; then
     echo "qino reached the client: \"$marker\" in" $files >&2
     failed=1

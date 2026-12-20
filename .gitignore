@@ -21,7 +21,6 @@ zz-probe-*
 .turbo
 
 # Vercel
-.vercel
 
 # Wrangler's local state
 .wrangler

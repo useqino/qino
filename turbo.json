@@ -28,7 +28,6 @@
       "inputs": ["$TURBO_DEFAULT$", ".env*", "!content/.qino/**"],
       "outputs": [
         ".output/**",
-        ".vercel/output/**",
         "qino/_generated/**",
         "public/llms.txt",
         "public/llms-full.txt",
@@ -36,7 +35,6 @@
         "public/docs/llms.txt",
         "public/blog/llms.txt"
       ],
-      "env": ["VERCEL"],
       "passThroughEnv": ["GITHUB_TOKEN"]
     },
     "check-types": {

@@ -3,7 +3,7 @@ title: Nitro on Vercel
 description: Negotiate Markdown for prerendered pages with header-conditioned Vercel routes in Nitro's config.
 ---
 
-Vercel serves a prerendered page's HTML file before any function runs, so the route handler never sees the request. Vercel's own routes can step in first: a route that checks the `Accept` header rewrites Markdown requests to the page's Markdown URL. qino.works, a TanStack Start site built with Nitro, runs this setup.
+Vercel serves a prerendered page's HTML file before any function runs, so the route handler never sees the request. Vercel's own routes can step in first: a route that checks the `Accept` header rewrites Markdown requests to the page's Markdown URL. qino.works, a TanStack Start site built with Nitro, ran this setup until December 2026.
 
 Nitro passes `vercel.config.routes` to Vercel ahead of the filesystem handler, so these routes run before the prerendered files are served. A `vercel.json` rewrite can't do this, since Vercel applies it after the filesystem. Nitro's `routeRules` can't match a header.
 
@@ -14,7 +14,7 @@ Each page gets two routes:
 - A header route with `continue: true` adds `Vary: Accept` and a `Link` header naming the Markdown URL, then lets routing go on.
 - A rewrite conditioned on the `Accept` header sends Markdown requests to the Markdown URL. With `check: true`, a Markdown URL that wasn't prerendered falls through to the server function, which answers it with `negotiateMarkdown`.
 
-```ts title="src/lib/vercel-markdown-routes.ts" source="apps/website/src/lib/vercel-markdown-routes.ts"
+```ts title="src/lib/vercel-markdown-routes.ts" source="apps/website/src/recipes/nitro-on-vercel/vercel-markdown-routes.ts"
 // A range's parameters other than q, whose quoted values can hold `,` and `;`,
 // and RFC 9110's qvalue above 0.
 const OTHER_PARAMS = String.raw`(?:\s*;(?!\s*[qQ]\s*=)(?:[^;,"]|"(?:[^"\\]|\\.)*")*)*`;

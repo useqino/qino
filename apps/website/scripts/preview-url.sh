@@ -41,7 +41,7 @@ fi
 # The summary links the build under `/previews/<preview name>/builds/` for a
 # branch, and under `/production/builds/` for main.
 if [[ ! $summary =~ /previews/([a-z0-9-]+)/builds/ ]]; then
-  echo "$sha has no preview, only a production deploy: https://$worker.$subdomain.workers.dev" >&2
+  echo "$sha has no preview, only a production deploy: https://www.qino.works" >&2
   exit 1
 fi
 branch_url="https://${BASH_REMATCH[1]}-$worker.$subdomain.workers.dev"
