@@ -38,7 +38,7 @@ function createProject(contentSnapshot = SNAPSHOT_LOADER) {
       export default initQino({
         contentFolder: "content",
         mediaFolder: "public",
-        ${contentSnapshot ? `contentSnapshot: ${contentSnapshot},` : ""}
+        ${contentSnapshot ? `contentSnapshot: ${contentSnapshot}, cli: { build: { contentSnapshot: true } },` : ""}
       });
     `,
     "qino/primitives.ts": `
@@ -135,6 +135,7 @@ describe("content snapshot", () => {
           contentFolder: "content",
           mediaFolder: "public",
           contentSnapshot: ${SNAPSHOT_LOADER},
+          cli: { build: { contentSnapshot: true } },
         });
       `,
       "qino/notes.ts": `
@@ -177,6 +178,7 @@ describe("content snapshot", () => {
           contentFolder: "content",
           mediaFolder: "public",
           contentSnapshot: ${SNAPSHOT_LOADER},
+          cli: { build: { contentSnapshot: true } },
         });
       `,
         "qino/primitives.ts": `
@@ -258,7 +260,7 @@ describe("content snapshot", () => {
     );
   }, 60_000);
 
-  test("qino build writes no snapshot without contentSnapshot", async () => {
+  test("qino build writes no snapshot without either option", async () => {
     await createProject("");
 
     await runQinoBuild(tmp);
@@ -267,6 +269,39 @@ describe("content snapshot", () => {
       fs.access(path.join(tmp, "qino/_generated/content-snapshot.js")),
     ).rejects.toThrow();
   }, 60_000);
+
+  test.each([
+    [
+      "the loader alone",
+      `contentSnapshot: ${SNAPSHOT_LOADER},`,
+      "initQino reads a content snapshot, but `qino build` doesn't write one. Set `cli: { build: { contentSnapshot: true } }` on initQino.",
+    ],
+    [
+      "the build option alone",
+      "cli: { build: { contentSnapshot: true } },",
+      '`qino build` writes a content snapshot, but initQino doesn\'t read it. Set `contentSnapshot: () => import("./_generated/content-snapshot.js")` on initQino.',
+    ],
+  ])(
+    "qino build fails with %s, and writes no snapshot",
+    async (_, option, message) => {
+      await createProject("");
+      const index = path.join(tmp, "qino/index.ts");
+      const config = await fs.readFile(index, "utf8");
+      await fs.writeFile(
+        index,
+        config.replace(
+          'mediaFolder: "public",',
+          `mediaFolder: "public", ${option}`,
+        ),
+      );
+
+      await expect(runQinoBuild(tmp)).rejects.toThrow(message);
+      await expect(
+        fs.access(path.join(tmp, "qino/_generated/content-snapshot.js")),
+      ).rejects.toThrow();
+    },
+    60_000,
+  );
 
   test("lint, check and build never call the loader, and read files", async () => {
     await createProject(

@@ -13,23 +13,24 @@ So qino.works took a detour. The build prerenders every page on Node, and the Wo
 
 Every qino site on a Worker or another edge runtime would hit the same wall. 0.28 removes it.
 
-## Opt in with one line
+## Opt in with two lines
 
-Set `contentSnapshot` on `initQino` to a loader that imports the snapshot:
+Set two options on `initQino`: `contentSnapshot`, a loader that imports the snapshot, and `cli.build.contentSnapshot`, which makes `qino build` write it:
 
 ```ts title="qino/index.ts"
 export default initQino({
   contentFolder: "content",
   mediaFolder: "public",
   contentSnapshot: () => import("./_generated/content-snapshot.js"),
+  cli: { build: { contentSnapshot: true } },
 });
 ```
 
-With the option set, `qino build` writes `qino/_generated/content-snapshot.js`, a module with the text of every file your collections, trees and items read. Your bundler imports it like any other module, so the content ships inside the server bundle. Getters then read only the snapshot: in dev, while prerendering, and on request.
+`qino build` then writes `qino/_generated/content-snapshot.js`, a module with the text of every file your collections, trees and items read. Your bundler imports it like any other module, so the content ships inside the server bundle. Getters then read only the snapshot: in dev, while prerendering, and on request.
 
-You write the `import()` yourself, rather than setting `contentSnapshot: true`. A bundler only includes a module it sees imported from your code, by a path it can resolve, and qino can't add that import to your bundle for you.
+Why two lines? You write the `import()` yourself, because a bundler only includes a module it sees imported from your code, by a path it can resolve, and qino can't add that import to your bundle for you. The `cli.build` line says plainly what writes the file, rather than leaving it to the loader. `qino lint` fails when only one of the two is set, so they can't drift apart.
 
-Sites that don't set the option change nothing: getters keep reading files, with no build step for content.
+Sites that set neither change nothing: getters keep reading files, with no build step for content.
 
 ## Raw files, not parsed entries
 
@@ -100,7 +101,7 @@ That's 93 KB gzipped. qino doesn't cap it, because each runtime sets its own lim
 0.28 is a minor release. Everything new is opt-in, and one change can affect Windows:
 
 - **Paths use `/` on every OS.** `_meta.filePath`, `filePath` on tree nodes, and the paths in error messages used `\` on Windows. Code that compares them with Windows paths should compare with `/` instead.
-- **Nothing else changes until you set `contentSnapshot`.** Then keep the snapshot out of git, and run `qino build` before type checking, building and dev.
+- **Nothing else changes until you set the two `contentSnapshot` options.** Then keep the snapshot out of git, and run `qino build` before type checking, building and dev.
 - **Your agent can set it up.** The [`set-up-qino-cms` skill](https://www.skills.sh/useqino/qino/set-up-qino-cms) now finds where your getters run, and sets up the snapshot when that's a runtime without a filesystem.
 
 ## What's next

@@ -2,7 +2,7 @@
 
 A TanStack Start site served by a Cloudflare Worker, which has no filesystem. It reads its content from the content snapshot `qino build` writes, in dev, while prerendering, and on each request.
 
-- `qino/index.ts` sets `contentSnapshot`, so the site imports `qino/_generated/content-snapshot.js` and never reads a file.
+- `qino/index.ts` sets `contentSnapshot`, so the site imports `qino/_generated/content-snapshot.js` and never reads a file, and `cli.build.contentSnapshot`, so `qino build` writes it.
 - Entry bodies go from Markdown to an HTML syntax tree on the server (`src/server/to-hast.ts`), then to elements in `src/components/markdown-body.tsx`. Nothing evaluates code, which Workers forbid.
 - `vite build` prerenders the home, post and docs pages in workerd. The author pages and Markdown URLs, such as `/posts/hello-workerd.md`, are left to the Worker, which renders them on each request.
 

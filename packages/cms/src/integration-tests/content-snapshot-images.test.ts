@@ -77,6 +77,7 @@ beforeEach(async () => {
         contentFolder: "content",
         mediaFolder: "public",
         contentSnapshot: () => import("./_generated/content-snapshot.js"),
+        cli: { build: { contentSnapshot: true } },
       });
     `,
   );

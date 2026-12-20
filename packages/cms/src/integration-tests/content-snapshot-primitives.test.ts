@@ -28,6 +28,7 @@ beforeEach(async () => {
         mediaFolder: "public",
         siteUrl: "https://example.com",
         contentSnapshot: () => import("./_generated/content-snapshot.js"),
+        cli: { build: { contentSnapshot: true } },
       });
     `,
     "qino/primitives.ts": `

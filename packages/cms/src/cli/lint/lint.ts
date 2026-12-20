@@ -6,6 +6,7 @@ import pluralize from "pluralize";
 import { QinoPrimitiveMarker } from "../../data/globals";
 import { assertDirectory } from "../../lib/fs/assert-directory";
 import type { Loaded } from "../load/load";
+import { assertContentSnapshotOptions } from "./assert-content-snapshot-options";
 import { assertInstanceIdsMatch } from "./assert-instance-ids-match";
 import { assertNoOverlappingPaths } from "./assert-no-overlapping-paths";
 import { assertPrimitivesExistence } from "./assert-primitives-existence";
@@ -48,6 +49,9 @@ export async function lint({
 
   // Ensure all relation targets belong to the same qino instance
   assertRelationInstanceIds(allPrimitives, context.instanceId);
+
+  // Ensure qino build writes a content snapshot exactly when initQino reads one
+  assertContentSnapshotOptions(context);
 
   if (collections.length) {
     consola.success(
