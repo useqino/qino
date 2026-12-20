@@ -87,6 +87,7 @@ CI runs `pnpm install --frozen-lockfile`, then the root `pnpm check`, on every P
 - What visitors see on the website: highlighting, headings, links, styles
 - Markdown formatting from a `prettier` bump outside `apps/website/content`: CI runs Prettier only there, through `pnpm format:content:check`
 - A `peerDependencies` range that changed what users must install
+- A `@biomejs/biome` bump leaves `biome.json`'s `$schema` on the old version, and every lint then prints a migrate notice without failing: add a check to run `pnpm exec biome migrate --write` on the branch
 
 Check the CI status in `statusCheckRollup`. If a check failed, read its log with `gh run view <run-id> --log-failed`. One failure is expected: `pnpm install` rejects versions younger than `minimumReleaseAge` (3 days, in `pnpm-workspace.yaml`). Dependabot's cooldown keeps version updates past it, but a fresh security update fails there; suggest adding the package to `minimumReleaseAgeExclude`.
 
