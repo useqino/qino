@@ -82,7 +82,10 @@ export async function writeContentSnapshot({
     ),
   } satisfies ContentSnapshotData;
 
-  const code = `${BANNER}\nexport default ${JSON.stringify(snapshot)};\n`;
+  // Parsed from a string, not written as an object literal, where a
+  // `__proto__` key would set the prototype instead of a listing.
+  const json = JSON.stringify(JSON.stringify(snapshot));
+  const code = `${BANNER}\nexport default JSON.parse(${json});\n`;
   await writeGeneratedFile(
     getGeneratedFilePath(CONTENT_SNAPSHOT_FILE_NAME),
     code,
