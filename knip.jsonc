@@ -29,6 +29,10 @@
     },
     "examples/*": {
       "entry": ["qino/**/*.ts"]
+    },
+    "examples/tanstack-start": {
+      // The Cloudflare Vite plugin loads it by name.
+      "entry": ["qino/**/*.ts", "cloudflare.config.ts"]
     }
   }
 }
