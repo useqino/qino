@@ -30,15 +30,20 @@ afterEach(async () => {
   await fs.rm(tmp, { recursive: true, force: true });
 });
 
-/** A project with posts relating to authors, the relation by a root path. */
-function createProject(contentSnapshot = SNAPSHOT_LOADER) {
+const SNAPSHOT_OPTIONS = `contentSnapshot: ${SNAPSHOT_LOADER}, cli: { build: { contentSnapshot: true } },`;
+
+/**
+ * A project with posts relating to authors, the relation by a root path.
+ * `options` are added to its `initQino` config.
+ */
+function createProject(options = SNAPSHOT_OPTIONS) {
   return createCliProject(tmp, {
     "qino/index.ts": `
       import { initQino } from "@qino/cms";
       export default initQino({
         contentFolder: "content",
         mediaFolder: "public",
-        ${contentSnapshot ? `contentSnapshot: ${contentSnapshot},` : ""}
+        ${options}
       });
     `,
     "qino/primitives.ts": `
@@ -135,6 +140,7 @@ describe("content snapshot", () => {
           contentFolder: "content",
           mediaFolder: "public",
           contentSnapshot: ${SNAPSHOT_LOADER},
+          cli: { build: { contentSnapshot: true } },
         });
       `,
       "qino/notes.ts": `
@@ -177,6 +183,7 @@ describe("content snapshot", () => {
           contentFolder: "content",
           mediaFolder: "public",
           contentSnapshot: ${SNAPSHOT_LOADER},
+          cli: { build: { contentSnapshot: true } },
         });
       `,
         "qino/primitives.ts": `
@@ -258,7 +265,7 @@ describe("content snapshot", () => {
     );
   }, 60_000);
 
-  test("qino build writes no snapshot without contentSnapshot", async () => {
+  test("qino build writes no snapshot without either option", async () => {
     await createProject("");
 
     await runQinoBuild(tmp);
@@ -268,9 +275,31 @@ describe("content snapshot", () => {
     ).rejects.toThrow();
   }, 60_000);
 
+  test("qino build fails with the loader alone, and writes no snapshot", async () => {
+    await createProject(`contentSnapshot: ${SNAPSHOT_LOADER},`);
+
+    await expect(runQinoBuild(tmp)).rejects.toThrow(
+      "initQino reads a content snapshot, but `qino build` doesn't write one. Set `cli: { build: { contentSnapshot: true } }` on initQino.",
+    );
+    await expect(
+      fs.access(path.join(tmp, "qino/_generated/content-snapshot.js")),
+    ).rejects.toThrow();
+  }, 60_000);
+
+  test("qino build warns with the build option alone, and writes the snapshot", async () => {
+    await createProject("cli: { build: { contentSnapshot: true } },");
+
+    const { stdout, stderr } = await runQinoBuild(tmp);
+
+    expect(stdout + stderr).toContain(
+      "`qino build` writes a content snapshot, but initQino doesn't read it.",
+    );
+    await fs.access(path.join(tmp, "qino/_generated/content-snapshot.js"));
+  }, 60_000);
+
   test("lint, check and build never call the loader, and read files", async () => {
     await createProject(
-      '() => Promise.reject(new Error("The CLI called the loader."))',
+      'contentSnapshot: () => Promise.reject(new Error("The CLI called the loader.")), cli: { build: { contentSnapshot: true } },',
     );
     const { CI: _, ...env } = process.env;
 

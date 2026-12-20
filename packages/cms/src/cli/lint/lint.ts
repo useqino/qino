@@ -10,6 +10,7 @@ import { assertInstanceIdsMatch } from "./assert-instance-ids-match";
 import { assertNoOverlappingPaths } from "./assert-no-overlapping-paths";
 import { assertPrimitivesExistence } from "./assert-primitives-existence";
 import { assertRelationInstanceIds } from "./assert-relation-instance-ids";
+import { checkContentSnapshotOptions } from "./check-content-snapshot-options";
 
 export async function lint({
   entryFilePath,
@@ -48,6 +49,9 @@ export async function lint({
 
   // Ensure all relation targets belong to the same qino instance
   assertRelationInstanceIds(allPrimitives, context.instanceId);
+
+  // Ensure qino build writes the content snapshot initQino reads
+  checkContentSnapshotOptions(context);
 
   if (collections.length) {
     consola.success(

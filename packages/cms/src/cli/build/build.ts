@@ -42,7 +42,7 @@ export async function build(
     await writeLlmsTxt({ context, collections, items, trees });
   }
 
-  if (context.contentSnapshot) {
+  if (context.cli?.build?.contentSnapshot) {
     await writeContentSnapshot({ context, collections, items, trees });
   }
 }

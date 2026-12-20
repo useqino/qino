@@ -201,6 +201,26 @@ describe("pages on trees and items", () => {
   });
 });
 
+describe("cli.build.contentSnapshot", () => {
+  test("takes a boolean", () => {
+    initQino({
+      contentFolder: "c",
+      mediaFolder: "p",
+      cli: { build: { contentSnapshot: true } },
+    });
+    initQino({
+      contentFolder: "c",
+      mediaFolder: "p",
+      cli: {
+        build: {
+          // @ts-expect-error: a boolean, the loader goes on initQino
+          contentSnapshot: "qino/_generated/content-snapshot.js",
+        },
+      },
+    });
+  });
+});
+
 describe("cli.build.llmsTxt", () => {
   test("takes true or a template path", () => {
     initQino({

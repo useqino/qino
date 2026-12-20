@@ -37,6 +37,7 @@ function initQino(config: {
       readonly types?: boolean;
       readonly llmsTxt?:
         boolean | { readonly template?: string; readonly sections?: boolean };
+      readonly contentSnapshot?: boolean;
     };
   };
   readonly cloud?: {
@@ -75,13 +76,14 @@ function initQino(config: {
 | `cli.build.llmsTxt`                               | `boolean \| { template?, sections? }`               | no       | `false`     | Whether `qino build` writes `llms.txt`, `llms-full.txt` and `index.md` at the root of `mediaFolder`. See [llms.txt](/docs/guide/cli#llmstxt)                                                                                                                                                                                                                          |
 | `cli.build.llmsTxt.template`                      | `string`                                            | no       | `"llms.md"` | The `llms.txt` template, relative to `contentFolder`                                                                                                                                                                                                                                                                                                                  |
 | `cli.build.llmsTxt.sections`                      | `boolean`                                           | no       | `false`     | Whether `qino build` also writes a section llms.txt per collection and tree that declares pages, and `llms.txt` links to them in place of their sections. See [Section llms.txt](/docs/guide/cli#section-llmstxt)                                                                                                                                                     |
+| `cli.build.contentSnapshot`                       | `boolean`                                           | no       | `false`     | Whether `qino build` writes the content snapshot that `contentSnapshot` imports. Set both, or `qino lint` fails. See [Content snapshot](#content-snapshot)                                                                                                                                                                                                            |
 | `cloud`                                           | `object`                                            | no       |             | Configures the cloud UI. When set, `qino build` writes `qino/_generated/config.json` and `qino check` verifies it. Requires schemas implementing [Standard JSON Schema](https://standardschema.dev/json-schema). See [Cloud](/docs/guide/cloud)                                                                                                                       |
 | `cloud.publish.mode`                              | `"open_pull_request" \| "commit_to_default_branch"` | yes      |             | Whether publishing opens a pull request or commits to the default branch                                                                                                                                                                                                                                                                                              |
 | `cloud.publish.reviewBeforePublish`               | `boolean \| { bypassIfAdmin? }`                     | yes      |             | Whether an approver signs off in qino before the author can publish. An object turns review on and configures it                                                                                                                                                                                                                                                      |
 | `cloud.publish.reviewBeforePublish.bypassIfAdmin` | `boolean`                                           | no       | `false`     | Whether admins can publish before every entry is approved                                                                                                                                                                                                                                                                                                             |
 | `cloud.publish.branchPrefix`                      | `string`                                            | no       | `"qino/"`   | Prefix of the branches the cloud UI opens. `open_pull_request` only                                                                                                                                                                                                                                                                                                   |
 | `incrementalEntries`                              | `boolean`                                           | no       | `false`     | Whether a collection's `getEntries`, and `getPaginatedEntries` on a filtered or sorted view, keep entries between calls, rebuilding only those whose files changed. Meant for a dev server. See [Incremental entries](#incremental-entries)                                                                                                                           |
-| `contentSnapshot`                                 | `ContentSnapshotLoader`                             | no       |             | Imports the content snapshot that `qino build` writes, for runtimes without a filesystem: `() => import("./_generated/content-snapshot.js")`. When set, getters read only the snapshot. See [Content snapshot](#content-snapshot)                                                                                                                                     |
+| `contentSnapshot`                                 | `ContentSnapshotLoader`                             | no       |             | Imports the content snapshot that `qino build` writes, for runtimes without a filesystem: `() => import("./_generated/content-snapshot.js")`. When set, getters read only the snapshot. Needs `cli.build.contentSnapshot`. See [Content snapshot](#content-snapshot)                                                                                                  |
 
 The config type is not exported; pass an object literal.
 
@@ -134,17 +136,19 @@ It's meant for dev. A production build prerenders its pages, and a content chang
 
 ## Content snapshot
 
-A site that runs where there's no filesystem holding the content folder, such as a Cloudflare Worker or another edge runtime, reads a content snapshot instead: a module that `qino build` writes with the text of every file the primitives read. Set `contentSnapshot` to a loader that imports it. [Without a filesystem](/docs/guide/without-a-filesystem) covers the whole setup:
+A site that runs where there's no filesystem holding the content folder, such as a Cloudflare Worker or another edge runtime, reads a content snapshot instead: a module that `qino build` writes with the text of every file the primitives read. It takes two lines: `contentSnapshot`, a loader that imports the snapshot, and `cli.build.contentSnapshot`, which makes `qino build` write it. [Without a filesystem](/docs/guide/without-a-filesystem) covers the whole setup:
 
 ```ts title="qino/index.ts"
 export default initQino({
   contentFolder: "src/content",
   mediaFolder: "public",
   contentSnapshot: () => import("./_generated/content-snapshot.js"),
+  cli: { build: { contentSnapshot: true } },
 });
 ```
 
-- With the option set, `qino build` writes `qino/_generated/content-snapshot.js`, and a `content-snapshot.d.ts` that types it, after `check` passes, in CI too. It prints the snapshot's size, which counts toward the site's bundle.
+- `qino lint`, and so `qino build`, fail when the loader is set without `cli.build.contentSnapshot`, since it would import a file nothing writes. The other way round, they only warn: a snapshot nothing reads is wasted, not broken.
+- With both set, `qino build` writes `qino/_generated/content-snapshot.js`, and a `content-snapshot.d.ts` that types it, after `check` passes, in CI too. It prints the snapshot's size, which counts toward the site's bundle.
 - Getters read only the snapshot, never files. They call the loader on every read, which costs little once the module is imported, so a dev server that swaps in a rewritten snapshot is read from then on, and `incrementalEntries` rebuilds only the entries whose files changed. A file it doesn't hold is missing, as a file absent from disk is. Run `qino build` again after a content change, or `qino build --watch` while a dev server runs. Under Vite, a rewritten snapshot also re-runs `qino/index.ts`, so caches start fresh and `incrementalEntries` saves nothing. See [Watch mode](/docs/guide/cli#watch-mode).
 - The CLI never calls the loader, and always reads files.
 - `@qino/cms` exports the loader's type, `ContentSnapshotLoader`.
@@ -155,6 +159,8 @@ Image files stay in `mediaFolder`, served as static files, and never enter the s
 
 - `siteUrl "<siteUrl>" must be an http(s) origin, such as "https://example.com".` A path after the host is rejected, but a trailing `/` is allowed and dropped.
 - ``The content snapshot is in format <format>, but this version of @qino/cms reads format <version>. Run `qino build` to write it again.`` Thrown by every getter call with `contentSnapshot` set while the snapshot was written by another version of qino.
+
+`qino lint` throws when `contentSnapshot` is set without `cli.build.contentSnapshot`. See [Errors](/docs/api/errors#cli).
 
 Folder existence is checked by the CLI, not at creation.
 

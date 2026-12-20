@@ -40,6 +40,14 @@ export type BuildConfig = {
    * a frontmatter block. Needs `siteUrl`.
    */
   readonly llmsTxt?: boolean | LlmsTxtConfig;
+  /**
+   * Makes `qino build` write `qino/_generated/content-snapshot.js`, the
+   * content snapshot that `initQino`'s `contentSnapshot` loader imports, and
+   * its types. `qino lint` fails when the loader is set without this, and
+   * warns the other way round. Defaults to `false`. See
+   * https://www.qino.works/docs/guide/without-a-filesystem.
+   */
+  readonly contentSnapshot?: boolean;
 };
 
 export type CliConfig = {

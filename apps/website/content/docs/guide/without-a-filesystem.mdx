@@ -11,7 +11,7 @@ The [`tanstack-start` example](https://github.com/useqino/qino/tree/main/example
 
 ## Set it up
 
-Set [`contentSnapshot`](/docs/api/init-qino#content-snapshot) to a loader that imports the snapshot:
+Set two options on `initQino`: [`contentSnapshot`](/docs/api/init-qino#content-snapshot), a loader that imports the snapshot, and `cli.build.contentSnapshot`, which makes `qino build` write it:
 
 ```ts title="qino/index.ts" source="examples/tanstack-start/qino/index.ts"
 import { initQino } from "@qino/cms";
@@ -20,10 +20,11 @@ export default initQino({
   contentFolder: "content",
   mediaFolder: "public",
   contentSnapshot: () => import("./_generated/content-snapshot.js"),
+  cli: { build: { contentSnapshot: true } },
 });
 ```
 
-With the option set, `qino build` writes `qino/_generated/content-snapshot.js` and a `content-snapshot.d.ts` that types it. Write the `import()` yourself, as above: a bundler only includes a module it can see imported from your code.
+`qino build` then writes `qino/_generated/content-snapshot.js` and a `content-snapshot.d.ts` that types it, and getters read only the snapshot. Set both: `qino lint`, and so `qino build`, fail when the loader is set without the build option, and warn the other way round. Write the `import()` yourself, as above: a bundler only includes a module it can see imported from your code.
 
 The snapshot copies your content, so don't commit it: gitignore `qino/_generated/`, or with `cloud` set, everything in it but `config.json`. The import fails to type-check until the snapshot exists, so run `qino build` before type checking, as the build does:
 
