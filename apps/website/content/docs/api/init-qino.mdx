@@ -147,7 +147,7 @@ export default initQino({
 });
 ```
 
-- `qino lint`, and so `qino build`, fail when only one of the two is set: a loader with nothing to import, or a snapshot nothing reads.
+- `qino lint`, and so `qino build`, fail when the loader is set without `cli.build.contentSnapshot`, since it would import a file nothing writes. The other way round, they only warn: a snapshot nothing reads is wasted, not broken.
 - With both set, `qino build` writes `qino/_generated/content-snapshot.js`, and a `content-snapshot.d.ts` that types it, after `check` passes, in CI too. It prints the snapshot's size, which counts toward the site's bundle.
 - Getters read only the snapshot, never files. They call the loader on every read, which costs little once the module is imported, so a dev server that swaps in a rewritten snapshot is read from then on, and `incrementalEntries` rebuilds only the entries whose files changed. A file it doesn't hold is missing, as a file absent from disk is. Run `qino build` again after a content change, or `qino build --watch` while a dev server runs. Under Vite, a rewritten snapshot also re-runs `qino/index.ts`, so caches start fresh and `incrementalEntries` saves nothing. See [Watch mode](/docs/guide/cli#watch-mode).
 - The CLI never calls the loader, and always reads files.
@@ -160,7 +160,7 @@ Image files stay in `mediaFolder`, served as static files, and never enter the s
 - `siteUrl "<siteUrl>" must be an http(s) origin, such as "https://example.com".` A path after the host is rejected, but a trailing `/` is allowed and dropped.
 - ``The content snapshot is in format <format>, but this version of @qino/cms reads format <version>. Run `qino build` to write it again.`` Thrown by every getter call with `contentSnapshot` set while the snapshot was written by another version of qino.
 
-`qino lint` throws when only one of `contentSnapshot` and `cli.build.contentSnapshot` is set. See [Errors](/docs/api/errors#cli).
+`qino lint` throws when `contentSnapshot` is set without `cli.build.contentSnapshot`. See [Errors](/docs/api/errors#cli).
 
 Folder existence is checked by the CLI, not at creation.
 

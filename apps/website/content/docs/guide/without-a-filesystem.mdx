@@ -24,7 +24,7 @@ export default initQino({
 });
 ```
 
-`qino build` then writes `qino/_generated/content-snapshot.js` and a `content-snapshot.d.ts` that types it, and getters read only the snapshot. Set both: `qino lint`, and so `qino build`, fail when only one is set. Write the `import()` yourself, as above: a bundler only includes a module it can see imported from your code.
+`qino build` then writes `qino/_generated/content-snapshot.js` and a `content-snapshot.d.ts` that types it, and getters read only the snapshot. Set both: `qino lint`, and so `qino build`, fail when the loader is set without the build option, and warn the other way round. Write the `import()` yourself, as above: a bundler only includes a module it can see imported from your code.
 
 The snapshot copies your content, so don't commit it: gitignore `qino/_generated/`, or with `cloud` set, everything in it but `config.json`. The import fails to type-check until the snapshot exists, so run `qino build` before type checking, as the build does:
 

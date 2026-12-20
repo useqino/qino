@@ -38,7 +38,7 @@ Reads no content. Checks, in order:
 - At least one collection, tree, or item is defined.
 - No two primitives own overlapping paths.
 - Every primitive and every relation target was created by the same instance.
-- `contentSnapshot` and `cli.build.contentSnapshot` are set together, or neither is. See [Content snapshot](/docs/api/init-qino#content-snapshot).
+- `cli.build.contentSnapshot` is on when `contentSnapshot` is set, so `qino build` writes the snapshot it imports. With only `cli.build.contentSnapshot` on, it warns. See [Content snapshot](/docs/api/init-qino#content-snapshot).
 
 On success it prints each primitive's path.
 

@@ -28,7 +28,7 @@ export default initQino({
 
 `qino build` then writes `qino/_generated/content-snapshot.js`, a module with the text of every file your collections, trees and items read. Your bundler imports it like any other module, so the content ships inside the server bundle. Getters then read only the snapshot: in dev, while prerendering, and on request.
 
-Why two lines? You write the `import()` yourself, because a bundler only includes a module it sees imported from your code, by a path it can resolve, and qino can't add that import to your bundle for you. The `cli.build` line says plainly what writes the file, rather than leaving it to the loader. `qino lint` fails when only one of the two is set, so they can't drift apart.
+Why two lines? You write the `import()` yourself, because a bundler only includes a module it sees imported from your code, by a path it can resolve, and qino can't add that import to your bundle for you. The `cli.build` line says plainly what writes the file, rather than leaving it to the loader. If you set the loader without the `cli.build` line, `qino lint` fails and names the missing line. The other way round, it warns.
 
 Sites that set neither change nothing: getters keep reading files, with no build step for content.
 

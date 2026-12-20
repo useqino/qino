@@ -1,12 +1,15 @@
+import { consola } from "consola";
+
 import type { QinoConfig } from "../../runtime/qino/init-qino";
 
 type ContentSnapshotOptions = Pick<QinoConfig, "contentSnapshot" | "cli">;
 
 /**
- * Checks that `initQino` reads a content snapshot exactly when `qino build`
- * writes one: either line alone fails later, with an error that names neither.
+ * Checks that `qino build` writes the content snapshot `initQino` reads.
+ * Without it, the import fails later, with an error that names neither
+ * option. A snapshot nothing reads only warns: it's wasted, not broken.
  */
-export function assertContentSnapshotOptions({
+export function checkContentSnapshotOptions({
   contentSnapshot,
   cli,
 }: ContentSnapshotOptions) {
@@ -19,8 +22,8 @@ export function assertContentSnapshotOptions({
   }
 
   if (!contentSnapshot && isWritten) {
-    throw new Error(
-      '`qino build` writes a content snapshot, but initQino doesn\'t read it. Set `contentSnapshot: () => import("./_generated/content-snapshot.js")` on initQino.',
+    consola.warn(
+      '`qino build` writes a content snapshot, but initQino doesn\'t read it. Set `contentSnapshot: () => import("./_generated/content-snapshot.js")` on initQino to read it.',
     );
   }
 }

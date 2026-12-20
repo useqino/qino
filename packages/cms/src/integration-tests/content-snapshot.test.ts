@@ -275,29 +275,27 @@ describe("content snapshot", () => {
     ).rejects.toThrow();
   }, 60_000);
 
-  test.each([
-    [
-      "the loader alone",
-      `contentSnapshot: ${SNAPSHOT_LOADER},`,
-      "initQino reads a content snapshot, but `qino build` doesn't write one. Set `cli: { build: { contentSnapshot: true } }` on initQino.",
-    ],
-    [
-      "the build option alone",
-      "cli: { build: { contentSnapshot: true } },",
-      '`qino build` writes a content snapshot, but initQino doesn\'t read it. Set `contentSnapshot: () => import("./_generated/content-snapshot.js")` on initQino.',
-    ],
-  ])(
-    "qino build fails with %s, and writes no snapshot",
-    async (_, option, message) => {
-      await createProject(option);
+  test("qino build fails with the loader alone, and writes no snapshot", async () => {
+    await createProject(`contentSnapshot: ${SNAPSHOT_LOADER},`);
 
-      await expect(runQinoBuild(tmp)).rejects.toThrow(message);
-      await expect(
-        fs.access(path.join(tmp, "qino/_generated/content-snapshot.js")),
-      ).rejects.toThrow();
-    },
-    60_000,
-  );
+    await expect(runQinoBuild(tmp)).rejects.toThrow(
+      "initQino reads a content snapshot, but `qino build` doesn't write one. Set `cli: { build: { contentSnapshot: true } }` on initQino.",
+    );
+    await expect(
+      fs.access(path.join(tmp, "qino/_generated/content-snapshot.js")),
+    ).rejects.toThrow();
+  }, 60_000);
+
+  test("qino build warns with the build option alone, and writes the snapshot", async () => {
+    await createProject("cli: { build: { contentSnapshot: true } },");
+
+    const { stdout, stderr } = await runQinoBuild(tmp);
+
+    expect(stdout + stderr).toContain(
+      "`qino build` writes a content snapshot, but initQino doesn't read it.",
+    );
+    await fs.access(path.join(tmp, "qino/_generated/content-snapshot.js"));
+  }, 60_000);
 
   test("lint, check and build never call the loader, and read files", async () => {
     await createProject(
