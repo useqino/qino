@@ -9,7 +9,6 @@ import { createDerivedCache } from "../../lib/cache/create-derived-cache";
 import { createFileCache } from "../../lib/cache/create-file-cache";
 import { createInFlightCache } from "../../lib/cache/create-in-flight-cache";
 import { assertCloudEnabled } from "../../lib/cloud/assert-cloud-enabled";
-import { loadContentSource } from "../../lib/content-source/load-content-source";
 import { resolveMarkdownConfig } from "../../lib/markdown/resolve-markdown-config";
 import { assertMediaConfig } from "../../lib/media/assert-media-config";
 import { resolveEntryMedia } from "../../lib/media/resolve-entry-media";
@@ -201,7 +200,7 @@ export function defineTree<
   const directoryPath = joinPath(ctx.contentFolder, directory);
   // Parsed files are shared by tree walks and entry reads. Stats and the table
   // of contents, which only entry reads need, are derived once per parse.
-  const fileCache = createFileCache(loadContentSource);
+  const fileCache = createFileCache(ctx.loadContentSource);
   const entryCache = createDerivedCache();
   // Concurrent calls, such as a page's sidebar and its neighbor links, share
   // one walk.
@@ -212,6 +211,7 @@ export function defineTree<
       is: QinoPrimitives.tree,
       instanceId: ctx.instanceId,
       contentFolder: ctx.contentFolder,
+      loadContentSource: ctx.loadContentSource,
       schema,
       directory,
       extension,
@@ -265,7 +265,7 @@ export function defineTree<
 
   async function walk() {
     const nodes = await walkTree({
-      source: await loadContentSource(),
+      source: await ctx.loadContentSource(),
       directoryPath,
       readParsed,
       extension,
@@ -300,7 +300,7 @@ export function defineTree<
       mediaFolder: ctx.mediaFolder,
       contentFolder: ctx.contentFolder,
       filePath: meta.filePath,
-      loadContentSource,
+      loadContentSource: ctx.loadContentSource,
       dependencies,
     })) as ResolvedTreeEntry<S, Ext, TaggedRels>;
   }

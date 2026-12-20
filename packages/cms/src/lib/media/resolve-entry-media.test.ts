@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, test } from "vitest";
 
 import type { AnyMediaConfig } from "../../types/media";
 import { createDependencyCollector } from "../cache/create-dependency-collector";
-import { loadContentSource } from "../content-source/load-content-source";
+import { loadFilesystemSource } from "../content-source/load-filesystem-source";
 import { resolveEntryMedia } from "./resolve-entry-media";
 
 let tmp: string;
@@ -35,7 +35,7 @@ function resolve(entry: object, media: AnyMediaConfig = { cover: image }) {
     mediaFolder: tmp,
     contentFolder: nodePath.join(tmp, "content"),
     filePath: "posts/a.md",
-    loadContentSource,
+    loadContentSource: loadFilesystemSource,
   });
 }
 
@@ -74,7 +74,7 @@ describe("resolveEntryMedia", () => {
       mediaFolder: tmp,
       contentFolder: nodePath.join(tmp, "content"),
       filePath: "posts/a.md",
-      loadContentSource,
+      loadContentSource: loadFilesystemSource,
       dependencies,
     });
 
@@ -321,7 +321,7 @@ describe("resolveEntryMedia", () => {
         mediaFolder: tmp,
         contentFolder: nodePath.join(tmp, "content"),
         filePath: "posts/a.md",
-        loadContentSource,
+        loadContentSource: loadFilesystemSource,
         dependencies,
       });
 

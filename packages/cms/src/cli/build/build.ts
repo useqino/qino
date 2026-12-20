@@ -7,6 +7,7 @@ import type { AnyTree } from "../../types/tree";
 import { generateConfigFile } from "./generate-config-file";
 import { generateImageManifest } from "./generate-image-manifest";
 import { generateTypes } from "./generate-types";
+import { writeContentSnapshot } from "./write-content-snapshot";
 import { writeLlmsTxt } from "./write-llms-txt";
 
 type BuildParams = {
@@ -39,5 +40,9 @@ export async function build(
 
   if (context.cli?.build?.llmsTxt) {
     await writeLlmsTxt({ context, collections, items, trees });
+  }
+
+  if (context.contentSnapshot) {
+    await writeContentSnapshot({ context, collections });
   }
 }

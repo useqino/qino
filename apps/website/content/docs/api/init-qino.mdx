@@ -54,6 +54,7 @@ function initQino(config: {
         };
   };
   readonly incrementalEntries?: boolean;
+  readonly contentSnapshot?: ContentSnapshotLoader;
 }): {
   defineCollection: typeof defineCollection;
   defineTree: typeof defineTree;
@@ -80,6 +81,7 @@ function initQino(config: {
 | `cloud.publish.reviewBeforePublish.bypassIfAdmin` | `boolean`                                           | no       | `false`     | Whether admins can publish before every entry is approved                                                                                                                                                                                                                                                                                                             |
 | `cloud.publish.branchPrefix`                      | `string`                                            | no       | `"qino/"`   | Prefix of the branches the cloud UI opens. `open_pull_request` only                                                                                                                                                                                                                                                                                                   |
 | `incrementalEntries`                              | `boolean`                                           | no       | `false`     | Whether a collection's `getEntries`, and `getPaginatedEntries` on a filtered or sorted view, keep entries between calls, rebuilding only those whose files changed. Meant for a dev server. See [Incremental entries](#incremental-entries)                                                                                                                           |
+| `contentSnapshot`                                 | `ContentSnapshotLoader`                             | no       |             | Imports the content snapshot that `qino build` writes, for runtimes without a filesystem: `() => import("./_generated/content-snapshot.js")`. When set, getters read only the snapshot. See [Content snapshot](#content-snapshot)                                                                                                                                     |
 
 The config type is not exported; pass an object literal.
 
@@ -130,9 +132,29 @@ With the option on:
 
 It's meant for dev. A production build prerenders its pages, and a content change ships in a new deploy. The checks block the event loop while they run, which is quick on a local disk but slower on a network drive or a Docker bind mount.
 
+## Content snapshot
+
+A site that runs where there's no filesystem holding the content folder, such as a Cloudflare Worker or another edge runtime, reads a content snapshot instead: a module that `qino build` writes with the text of every file the primitives read. Set `contentSnapshot` to a loader that imports it:
+
+```ts title="qino/index.ts"
+export default initQino({
+  contentFolder: "src/content",
+  mediaFolder: "public",
+  contentSnapshot: () => import("./_generated/content-snapshot.js"),
+});
+```
+
+- With the option set, `qino build` writes `qino/_generated/content-snapshot.js`, and a `content-snapshot.d.ts` that types it, after `check` passes, in CI too. It prints the snapshot's size, which counts toward the site's bundle.
+- Getters import the snapshot on their first read, and read only the snapshot from then on, never files. A file it doesn't hold is missing, as a file absent from disk is. Run `qino build` again after a content change, or `qino build --watch` while a dev server runs. See [Watch mode](/docs/guide/cli#watch-mode).
+- The CLI never calls the loader, and always reads files.
+- `@qino/cms` exports the loader's type, `ContentSnapshotLoader`.
+
+The snapshot holds collections for now: trees, items and images come in later releases.
+
 ## Throws
 
 - `siteUrl "<siteUrl>" must be an http(s) origin, such as "https://example.com".` A path after the host is rejected, but a trailing `/` is allowed and dropped.
+- `The content snapshot is in format <format>, but this version of @qino/cms reads format <version>. Run \`qino build\` to write it again.`Thrown by the first getter call with`contentSnapshot` set, when the snapshot was written by another version of qino.
 
 Folder existence is checked by the CLI, not at creation.
 

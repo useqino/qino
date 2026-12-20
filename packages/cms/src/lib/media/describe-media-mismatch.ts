@@ -1,5 +1,4 @@
-const KB = 1024;
-const MB = 1024 * KB;
+import { formatSize } from "../units/format-size";
 
 type MediaRule = { accepted: string; maxSize: number };
 type DescribeMediaMismatchParams = {
@@ -28,10 +27,4 @@ export function describeMediaMismatch({
     const maxSize = Math.max(...matching.map((rule) => rule.maxSize));
     return `is ${formatSize(size)}, over the ${formatSize(maxSize)} limit.`;
   }
-}
-
-function formatSize(bytes: number) {
-  return bytes >= MB
-    ? `${Number((bytes / MB).toFixed(1))}MB`
-    : `${Math.ceil(bytes / KB)}KB`;
 }

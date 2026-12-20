@@ -9,7 +9,6 @@ import { createFileCache } from "../../lib/cache/create-file-cache";
 import { createInFlightCache } from "../../lib/cache/create-in-flight-cache";
 import { createListingCache } from "../../lib/cache/create-listing-cache";
 import { assertCloudEnabled } from "../../lib/cloud/assert-cloud-enabled";
-import { loadContentSource } from "../../lib/content-source/load-content-source";
 import { resolveMarkdownConfig } from "../../lib/markdown/resolve-markdown-config";
 import { assertMediaConfig } from "../../lib/media/assert-media-config";
 import { resolveEntryMedia } from "../../lib/media/resolve-entry-media";
@@ -189,7 +188,7 @@ export function defineCollection<
   const defaultResolveDepth = views?.default.resolveDepth ?? {};
   const collectionDirectory = joinPath(ctx.contentFolder, directory);
   // Per collection: two collections over one directory can parse it apart.
-  const fileCache = createFileCache(loadContentSource);
+  const fileCache = createFileCache(ctx.loadContentSource);
   // Concurrent reads of one view, such as the pages a build renders at once,
   // share one listing instead of each resolving and sorting every entry.
   const listings = createInFlightCache();
@@ -199,7 +198,7 @@ export function defineCollection<
     relations: collectionRelations,
     instanceId: ctx.instanceId,
     incremental: ctx.incrementalEntries ?? false,
-    loadContentSource,
+    loadContentSource: ctx.loadContentSource,
   });
 
   const collection = {
@@ -207,6 +206,7 @@ export function defineCollection<
       is: QinoPrimitives.collection,
       instanceId: ctx.instanceId,
       contentFolder: ctx.contentFolder,
+      loadContentSource: ctx.loadContentSource,
       schema,
       directory,
       extension,
@@ -244,7 +244,7 @@ export function defineCollection<
   return collection;
 
   async function getAllSlugs() {
-    const source = await loadContentSource();
+    const source = await ctx.loadContentSource();
     const paths = await source.listFiles(collectionDirectory, extension);
     // Frees removed and renamed files, which no read would ask for again.
     fileCache.retain(paths.map((path) => joinPath(collectionDirectory, path)));
@@ -271,7 +271,7 @@ export function defineCollection<
       mediaFolder: ctx.mediaFolder,
       contentFolder: ctx.contentFolder,
       filePath: meta.filePath,
-      loadContentSource,
+      loadContentSource: ctx.loadContentSource,
       dependencies,
     })) as ResolvedCollectionView<S, Ext, TaggedRels>;
   }

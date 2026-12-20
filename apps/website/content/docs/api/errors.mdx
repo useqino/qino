@@ -116,6 +116,14 @@ A `.json` file that is not valid JSON throws the raw `SyntaxError` from `JSON.pa
 | `<filePath>: augment must return an object.`                                    | Returned a non-object                                         | Return an object          |
 | `<filePath>: augment cannot add reserved or overwrite existing fields: <keys>.` | Output overlaps entry fields, `markdown`, `_stats`, or `_toc` | Rename the derived fields |
 
+## Content snapshot
+
+Thrown by the first getter call of an instance with `contentSnapshot` set. See [Content snapshot](/docs/api/init-qino#content-snapshot).
+
+| Message                                                                                                                                   | Cause                                               | Fix              |
+| ----------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- | ---------------- |
+| `The content snapshot is in format <format>, but this version of @qino/cms reads format <version>. Run \`qino build\` to write it again.` | The snapshot was written by another version of qino | Run `qino build` |
+
 ## CLI
 
 | Message                                                                                                                                                                                              | Cause                                                                                             | Fix                                                                              |

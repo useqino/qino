@@ -5,6 +5,7 @@ export type {
   CollectionEntryMeta,
   PaginatedEntries,
 } from "./types/collection";
+export type { ContentSnapshotLoader } from "./types/content-snapshot";
 export type { Infer } from "./types/infer";
 export type { Item, ItemEntryMeta } from "./types/item";
 export type { MarkdownConfig } from "./types/markdown-config";

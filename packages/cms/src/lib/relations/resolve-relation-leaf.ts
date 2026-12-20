@@ -1,6 +1,5 @@
 import type { RelationParse } from "../../types/relations";
 import type { AnyPrimitiveMeta, Slug } from "../../types/utils";
-import { loadContentSource } from "../content-source/load-content-source";
 import { applyParse } from "../parse/apply-parse";
 import { parseRelationValue } from "./parse-relation-value";
 import { toRelationParseTarget } from "./to-relation-parse-target";
@@ -38,7 +37,7 @@ export async function resolveRelationLeaf(leaf: unknown, ctx: Context) {
   });
 
   const slug = parseRelationValue(value, ctx.targetMeta, {
-    source: await loadContentSource(),
+    source: await ctx.targetMeta.loadContentSource(),
     sourceFilePath: ctx.sourceFilePath,
     relationKey: ctx.relationKey,
     parsedFrom: value == leaf ? undefined : leaf,

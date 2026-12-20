@@ -1,8 +1,11 @@
 import { QinoConfigMarker } from "../../data/globals";
+import { createContentSourceLoader } from "../../lib/content-source/create-content-source-loader";
 import { assertSiteUrl } from "../../lib/pages/assert-site-url";
 import type { CliConfig } from "../../types/cli";
 import type { CloudConfig } from "../../types/cloud";
 import type { Collection } from "../../types/collection";
+import type { ContentSnapshotLoader } from "../../types/content-snapshot";
+import type { LoadContentSource } from "../../types/content-source";
 import type { ExtractItemExtension, Item, ItemFile } from "../../types/item";
 import type { MarkdownTocFlag } from "../../types/markdown-toc";
 import type { MediaConfig, TaggedRelations } from "../../types/media";
@@ -36,6 +39,14 @@ export type QinoConfig = {
    */
   readonly cloud?: CloudConfig;
   /**
+   * Reads content from the content snapshot `qino build` writes, instead of
+   * from files, for runtimes without a filesystem:
+   * `contentSnapshot: () => import("./_generated/content-snapshot.js")`. When
+   * set, `qino build` writes the snapshot, and every getter reads only the
+   * snapshot. The CLI always reads files, and never calls the loader.
+   */
+  readonly contentSnapshot?: ContentSnapshotLoader;
+  /**
    * Keeps the entries a collection's `getEntries` builds between calls, and
    * builds again only those whose files changed, checked with one sync stat
    * per file. So does `getPaginatedEntries` on a view that filters or sorts.
@@ -54,12 +65,15 @@ export type QinoConfig = {
 
 export type QinoContext = {
   readonly instanceId: symbol;
+  /** Where the instance's primitives read content from. */
+  readonly loadContentSource: LoadContentSource;
 } & QinoConfig;
 
 export function initQino(config: QinoConfig) {
   assertSiteUrl(config.siteUrl);
   const ctx: QinoContext = {
     instanceId: Symbol("qino.instance"),
+    loadContentSource: createContentSourceLoader(config),
     ...config,
     // Without a trailing `/`, so links append a path to it.
     ...(config.siteUrl && { siteUrl: new URL(config.siteUrl).origin }),

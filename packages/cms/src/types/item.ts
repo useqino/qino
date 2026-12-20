@@ -7,6 +7,7 @@ import type {
 } from "../data/globals";
 import type { DependencyCollector } from "../lib/cache/create-dependency-collector";
 import type { PrimitiveCloudConfig } from "./cloud";
+import type { LoadContentSource } from "./content-source";
 import type { GeneratedFields } from "./generated-fields";
 import type { PrimitiveInference } from "./infer";
 import type { ResolvedMarkdownConfig } from "./markdown-config";
@@ -38,6 +39,7 @@ export type ItemMeta<
   readonly is: (typeof QinoPrimitives)["item"];
   readonly instanceId: symbol;
   readonly contentFolder: string;
+  readonly loadContentSource: LoadContentSource;
   readonly schema: Schema;
   readonly file: ContentPath;
   readonly extension: Ext;
