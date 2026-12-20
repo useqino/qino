@@ -1,10 +1,10 @@
 import nodePath from "node:path";
 
-import { isFile } from "../../lib/fs/is-file";
-import { readTextFile } from "../../lib/fs/read-text-file";
+import type { ContentSource } from "../../types/content-source";
 import type { SupportedFileExtension } from "../../types/utils";
 
 type GetOrderFromFileParams = {
+  source: ContentSource;
   folder: string;
   fileName: string;
   extension: SupportedFileExtension;
@@ -16,14 +16,15 @@ export type Order = {
 };
 
 export async function getOrderFromFile({
+  source,
   folder,
   fileName,
   extension,
 }: GetOrderFromFileParams) {
   const orderPath = nodePath.join(folder, fileName);
-  if (!(await isFile(orderPath))) return;
+  if (!(await source.isFile(orderPath))) return;
 
-  const raw = await readTextFile(orderPath);
+  const raw = await source.readText(orderPath);
 
   let parsed: unknown;
   try {

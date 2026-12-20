@@ -4,7 +4,10 @@ import nodePath from "node:path";
 
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 
+import { createFilesystemSource } from "../../lib/content-source/create-filesystem-source";
 import { getOrderFromFile } from "./get-order-from-file";
+
+const source = createFilesystemSource();
 
 let tmp: string;
 
@@ -20,6 +23,7 @@ describe("getOrderFromFile", () => {
   test("returns undefined when the order file is absent", async () => {
     expect(
       await getOrderFromFile({
+        source,
         folder: tmp,
         fileName: "_order.json",
         extension: ".md",
@@ -33,6 +37,7 @@ describe("getOrderFromFile", () => {
       JSON.stringify(["intro.md", "guides.md", "react.md"]),
     );
     const result = await getOrderFromFile({
+      source,
       folder: tmp,
       fileName: "_order.json",
       extension: ".md",
@@ -48,6 +53,7 @@ describe("getOrderFromFile", () => {
     );
     await expect(
       getOrderFromFile({
+        source,
         folder: tmp,
         fileName: "_order.json",
         extension: ".md",
@@ -62,6 +68,7 @@ describe("getOrderFromFile", () => {
     );
     await expect(
       getOrderFromFile({
+        source,
         folder: tmp,
         fileName: "_order.json",
         extension: ".md",
@@ -76,6 +83,7 @@ describe("getOrderFromFile", () => {
     );
     await expect(
       getOrderFromFile({
+        source,
         folder: tmp,
         fileName: "_order.json",
         extension: ".md",
@@ -90,6 +98,7 @@ describe("getOrderFromFile", () => {
     );
     await expect(
       getOrderFromFile({
+        source,
         folder: tmp,
         fileName: "_order.json",
         extension: ".md",
@@ -101,6 +110,7 @@ describe("getOrderFromFile", () => {
     await fs.writeFile(nodePath.join(tmp, "_order.json"), "{ not json");
     await expect(
       getOrderFromFile({
+        source,
         folder: tmp,
         fileName: "_order.json",
         extension: ".md",
@@ -114,6 +124,7 @@ describe("getOrderFromFile", () => {
       JSON.stringify(["one.md", "two.md"]),
     );
     const result = await getOrderFromFile({
+      source,
       folder: tmp,
       fileName: "sidebar.json",
       extension: ".md",

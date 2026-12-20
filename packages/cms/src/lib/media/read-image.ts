@@ -1,17 +1,14 @@
-import fs from "node:fs/promises";
 import nodePath from "node:path";
 
 import { normalizeMediaUrl } from "@qino/tooling/media";
 import { lookup } from "mrmime";
 
 import { ABSENT_FILE_VERSION } from "../../data/globals";
+import type { ContentSource } from "../../types/content-source";
 import type { QinoImage } from "../../types/media";
 import type { DependencyCollector } from "../cache/create-dependency-collector";
-import { observeFile } from "../cache/observe-file";
 import { describeMediaMismatch } from "./describe-media-mismatch";
-import { getImageData } from "./get-image-data";
 import { getImageManifestPath } from "./get-image-manifest-path";
-import { loadSharp } from "./load-sharp";
 import { readImageManifest } from "./read-image-manifest";
 
 type ImageRule = {
@@ -21,12 +18,13 @@ type ImageRule = {
 };
 
 type ReadImageParams = {
+  source: ContentSource;
   /** A URL in `mediaFolder`, after the field's `parse`. */
   url: string;
   rule: ImageRule;
   mediaFolder: string;
   contentFolder: string;
-  /** Records the file the image was read from, with the stat it was checked against. */
+  /** Records the file the image was read from, with the observation it was checked against. */
   dependencies?: DependencyCollector;
 };
 
@@ -37,6 +35,7 @@ type ReadImageParams = {
  * read from the image manifest `qino build` wrote instead.
  */
 export async function readImage({
+  source,
   url,
   rule,
   mediaFolder,
@@ -45,24 +44,18 @@ export async function readImage({
 }: ReadImageParams) {
   const mediaPath = normalizeMediaUrl(url);
   const absolutePath = nodePath.join(mediaFolder, mediaPath);
-  const observedAt = Date.now();
-  const stats = await fs
-    .stat(absolutePath, { bigint: true })
-    .catch((cause: NodeJS.ErrnoException) => {
-      if (cause?.code == "ENOENT") return undefined;
-      throw cause;
-    });
+  const stats = await source.observeMedia(absolutePath);
 
-  // One stat serves the rule and the decode, so they describe the same file.
+  // One observation serves the rule and the decode, so they describe the same file.
   if (stats) {
-    const observation = observeFile(stats, observedAt);
+    const { size, observation } = stats;
     dependencies?.record(absolutePath, observation);
-    assertRule(Number(stats.size));
-    const sharpError = await loadSharp().then(
+    assertRule(size);
+    const sharpError = await source.loadImageDecoder().then(
       () => undefined,
       (error: unknown) => error ?? new Error("sharp can't load."),
     );
-    if (!sharpError) return getImageData(absolutePath, url, observation);
+    if (!sharpError) return source.decodeImage(absolutePath, url, observation);
 
     return readRecorded(`"${url}" can't be decoded: sharp can't load.`, {
       cause: sharpError,
@@ -79,7 +72,11 @@ export async function readImage({
   /** Reads the image from the image manifest, or fails with `reason`. */
   async function readRecorded(reason: string, options?: ErrorOptions) {
     const manifestPath = getImageManifestPath(contentFolder);
-    const manifest = await readImageManifest(manifestPath, dependencies);
+    const manifest = await readImageManifest(
+      source,
+      manifestPath,
+      dependencies,
+    );
     const recorded = manifest?.[mediaPath];
     if (!recorded) {
       throw new Error(

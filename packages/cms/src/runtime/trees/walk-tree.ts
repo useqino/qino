@@ -1,7 +1,7 @@
-import fs from "node:fs/promises";
 import nodePath from "node:path";
 
 import { unwrapSettled } from "../../lib/async/unwrap-settled";
+import type { ContentSource } from "../../types/content-source";
 import type { TreeNode } from "../../types/tree";
 import type { SupportedFileExtension } from "../../types/utils";
 import { buildNode, type ReadParsedFile } from "./build-node";
@@ -9,6 +9,7 @@ import { getOrderFromFile } from "./get-order-from-file";
 import { getOrderedNodes } from "./get-ordered-nodes";
 
 type WalkTreeParams = {
+  source: ContentSource;
   directoryPath: string;
   readParsed: ReadParsedFile;
   extension: SupportedFileExtension;
@@ -35,7 +36,7 @@ async function walkFolder({
   absFolder,
   relFromRoot,
 }: WalkFolderParams) {
-  const entries = await fs.readdir(absFolder, { withFileTypes: true });
+  const entries = await params.source.readFolder(absFolder);
   const sorted = [...entries].sort((a, b) => a.name.localeCompare(b.name));
 
   // Subfolders, files, and the order file are read concurrently. Failures are
@@ -44,22 +45,21 @@ async function walkFolder({
   const fileMap = new Map<string, string>();
   const folderWalks = new Map<string, Promise<Array<TreeNode>>>();
 
-  for (const dirent of sorted) {
-    if (dirent.isFile()) {
-      if (dirent.name == params.orderFileName) continue;
-      if (!dirent.name.endsWith(params.extension)) continue;
-      const name = dirent.name.slice(0, -params.extension.length);
-      fileMap.set(name, nodePath.join(absFolder, dirent.name));
-    } else if (dirent.isDirectory()) {
+  for (const entry of sorted) {
+    if (entry.kind == "file") {
+      if (entry.name == params.orderFileName) continue;
+      if (!entry.name.endsWith(params.extension)) continue;
+      const name = entry.name.slice(0, -params.extension.length);
+      fileMap.set(name, nodePath.join(absFolder, entry.name));
+    } else {
       // A tree at the project root would otherwise walk dependencies and tooling folders.
-      if (dirent.name == "node_modules" || dirent.name.startsWith("."))
-        continue;
+      if (entry.name == "node_modules" || entry.name.startsWith(".")) continue;
       const childRel = relFromRoot
-        ? `${relFromRoot}/${dirent.name}`
-        : dirent.name;
-      const childAbs = nodePath.join(absFolder, dirent.name);
+        ? `${relFromRoot}/${entry.name}`
+        : entry.name;
+      const childAbs = nodePath.join(absFolder, entry.name);
       folderWalks.set(
-        dirent.name,
+        entry.name,
         walkFolder({ params, absFolder: childAbs, relFromRoot: childRel }),
       );
     }
@@ -81,6 +81,7 @@ async function walkFolder({
       ] as const,
   );
   const orderRead = getOrderFromFile({
+    source: params.source,
     folder: absFolder,
     fileName: params.orderFileName,
     extension: params.extension,
