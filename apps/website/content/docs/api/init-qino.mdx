@@ -149,7 +149,7 @@ export default initQino({
 - The CLI never calls the loader, and always reads files.
 - `@qino/cms` exports the loader's type, `ContentSnapshotLoader`.
 
-The snapshot holds collections, trees and items for now: images come in a later release.
+Image files stay in `mediaFolder`, served as static files, and never enter the snapshot. Image fields read the snapshot's copy of the [image manifest](/docs/guide/cli#image-manifest) instead: width, height, size and blur placeholder come from it, and size rules are checked against its size. Getters never check `mediaFolder` and never load `sharp`.
 
 ## Throws
 
