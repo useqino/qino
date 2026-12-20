@@ -1,0 +1,119 @@
+---
+title: "v0.28 is out: qino without a filesystem"
+description: A content snapshot lets qino run where no filesystem holds your content, such as a Cloudflare Worker. Dev, prerendering and requests all read it, and qino.works's 86 content files fit in 93 KB gzipped.
+published-on: "2026-12-20"
+author: "authors/charly.json"
+---
+
+qino 0.28 is out, and it runs where there's no filesystem.
+
+This week, [qino.works](/) moved from Vercel to Cloudflare. It now runs as a Worker, and a Worker can't read your files: there's no `content/` folder next to it. qino read every entry from disk, so it couldn't render a single page there. Even the prerender failed, because Cloudflare's Vite plugin runs it in workerd, the Workers runtime.
+
+So qino.works took a detour. The build prerenders every page on Node, and the Worker only serves the files. A page the build didn't write can't exist, and anything a page computes per request, like `/contentlayer-exit`'s `?repo=`, moved to the browser.
+
+Every qino site on a Worker or another edge runtime would hit the same wall. 0.28 removes it.
+
+## Opt in with one line
+
+Set `contentSnapshot` on `initQino` to a loader that imports the snapshot:
+
+```ts title="qino/index.ts"
+export default initQino({
+  contentFolder: "content",
+  mediaFolder: "public",
+  contentSnapshot: () => import("./_generated/content-snapshot.js"),
+});
+```
+
+With the option set, `qino build` writes `qino/_generated/content-snapshot.js`, a module with the text of every file your collections, trees and items read. Your bundler imports it like any other module, so the content ships inside the server bundle. Getters then read only the snapshot: in dev, while prerendering, and on request.
+
+You write the `import()` yourself, rather than setting `contentSnapshot: true`. A bundler only includes a module it sees imported from your code, by a path it can resolve, and qino can't add that import to your bundle for you.
+
+Sites that don't set the option change nothing: getters keep reading files, with no build step for content.
+
+## Raw files, not parsed entries
+
+[Velite](https://velite.js.org) never reads files at runtime either: it compiles content into data at build time, and the site imports the result. qino's snapshot holds something else: the raw text of each file, the folder listings, and a hash of each file.
+
+The Worker still parses, validates, runs views and resolves relations, with the same code that reads files on Node. So a getter returns the same entry from either source. The test suite checks it: it reads a project from its files, deletes the content folder, and reads it again from the snapshot.
+
+The hash stands in for a file's modification time, so qino's file cache and `incrementalEntries` work as before.
+
+## Images without sharp
+
+Image fields need each image's width, height and blur placeholder. On Node, qino reads them from the image with `sharp`. A Worker has neither the image files nor `sharp`.
+
+The snapshot carries the [image manifest](/docs/guide/cli#image-manifest) instead, which `qino build` already wrote for serverless deploys. Image fields read it, and the images themselves stay in `mediaFolder`, served as static files.
+
+## No Node.js APIs on the way
+
+A browser, or a Worker without Node.js compatibility, has no `node:fs`, and no `node:path` either. A module that imports one fails to load. So reading a snapshot can't reach them, even through a dependency:
+
+- Paths are joined as strings, with `/` on every OS. The filesystem source, `tinyglobby` and `sharp` load only when qino reads files.
+- The bundled Markdown parser used the Node.js variant of `vfile`, which imports `node:path`, `node:process` and `node:url`. The published package now ships its browser variant.
+
+A new check keeps it that way. It bundles the published `@qino/cms` for a platform without Node.js APIs, and fails on any `node:` import or Node.js global left on the path a snapshot site imports. On its first run, it caught a bug before release: in one build, the first content read on Node ran the CLI.
+
+## Dev with `--watch`
+
+A snapshot is a build output, so it goes stale when content changes. `qino build --watch` builds, then builds again whenever a file in the content folder changes:
+
+```json title="package.json"
+{
+  "scripts": {
+    "predev": "qino build",
+    "dev": "concurrently \"qino build --watch\" \"vite dev\""
+  }
+}
+```
+
+Save a post, and the next page load shows it. `--watch` helps without a snapshot too, for the other files `qino build` writes, such as `llms.txt`.
+
+Under Vite, a rewritten snapshot re-runs `qino/index.ts`, so qino's caches start fresh after each edit. Pages stay right, but `incrementalEntries` saves nothing there yet.
+
+## Rendering Markdown without eval
+
+Cloudflare Workers forbid generating code from strings: `eval` and `new Function` throw. Renderers that compile MDX when a page renders, such as `next-mdx-remote`, rely on them. qino.works renders with `next-mdx-remote` today, which is the other reason it still prerenders on Node.
+
+The new example renders without it. Its server functions turn Markdown into an HTML syntax tree with `remark-rehype`, which is plain data, and the page turns that tree into elements with `hast-util-to-jsx-runtime`.
+
+## A new example
+
+[`examples/tanstack-start`](https://github.com/useqino/qino/tree/main/examples/tanstack-start) runs all of this: TanStack Start on Cloudflare's Vite plugin, in workerd for dev, prerendering and requests.
+
+- The build prerenders the home, post and docs pages in workerd, from the snapshot.
+- Author pages and Markdown URLs are left to the Worker, which renders them on each request.
+- A smoke test serves the build in workerd and requests each kind of page. It runs in qino's CI.
+
+## How big is a snapshot?
+
+The snapshot counts toward your server bundle, and `qino build` prints its size. qino.works's own content, the docs and this blog, is 86 files:
+
+```txt
+✔ content snapshot written: 86 files, 377KB, in qino/_generated/content-snapshot.js
+```
+
+That's 93 KB gzipped. qino doesn't cap it, because each runtime sets its own limits.
+
+## Upgrading
+
+0.28 is a minor release. Everything new is opt-in, and one change can affect Windows:
+
+- **Paths use `/` on every OS.** `_meta.filePath`, `filePath` on tree nodes, and the paths in error messages used `\` on Windows. Code that compares them with Windows paths should compare with `/` instead.
+- **Nothing else changes until you set `contentSnapshot`.** Then keep the snapshot out of git, and run `qino build` before type checking, building and dev.
+- **Your agent can set it up.** The [`set-up-qino-cms` skill](https://www.skills.sh/useqino/qino/set-up-qino-cms) now finds where your getters run, and sets up the snapshot when that's a runtime without a filesystem.
+
+## What's next
+
+qino.works still prerenders on Node. Rendering on request again means replacing `next-mdx-remote`, then letting the Worker render pages. That's next, and so is keeping qino's caches across a snapshot rewrite in dev.
+
+## Try it
+
+<InstallBox />
+
+- [Without a filesystem](/docs/guide/without-a-filesystem): the guide
+- [`contentSnapshot`](/docs/api/init-qino#content-snapshot)
+- [Watch mode](/docs/guide/cli#watch-mode)
+- [Changelog](https://github.com/useqino/qino/blob/main/packages/cms/CHANGELOG.md)
+
+If you run qino on a Worker or another edge runtime, I'd love to hear how it goes. Let me know at [hello@qino.works](mailto:hello@qino.works)!
