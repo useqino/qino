@@ -94,3 +94,9 @@ export const MAX_CONCURRENT_FILE_READS = 64;
  * file by content, or read it again, until its mtime is old enough to trust.
  */
 export const RECENT_EDIT_MS = 2_000;
+
+/**
+ * How long `qino build --watch` waits after a content change before building,
+ * so an editor's save, or a branch switch, builds once.
+ */
+export const WATCH_DEBOUNCE_MS = 100;

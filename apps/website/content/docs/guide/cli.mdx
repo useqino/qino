@@ -3,7 +3,7 @@ title: CLI
 description: The qino command, what each subcommand checks, and how to wire it into a build.
 ---
 
-`@qino/cms` installs a `qino` binary with three commands. There are no flags.
+`@qino/cms` installs a `qino` binary with three commands. `build` takes one flag, `--watch`.
 
 ```txt title="Terminal"
 Usage: qino <command>
@@ -12,6 +12,7 @@ Commands:
   lint     Validate config, paths, and relations (no content read)
   check    Validate content against schemas and check local media exists
   build    Run lint + check, then generate types, the image manifest, and, if enabled, config.json and the llms.txt files
+           --watch  Build again whenever the content folder changes
 ```
 
 ## Discovery
@@ -322,12 +323,28 @@ Exclude `qino/_generated/` from formatters like Prettier or Biome: reformatting 
 
 `qino check` fails when the committed file is missing or differs from what `build` would write. So does `build` in CI: when the `CI` environment variable is set, as GitHub Actions, Vercel, and most CI providers do, `build` checks the file instead of rewriting it. A schema change that wasn't rebuilt and committed then fails the CI run or the deploy, rather than going unnoticed. Outside CI, `build` rewrites the file. Set `CI=false` for a CI command that should rewrite it, for example one that commits it back.
 
+### Watch mode
+
+`qino build --watch` builds, then builds again whenever a file in the content folder changes, so the files `build` writes stay current while a dev server runs. Run it next to the dev server, for example with [`concurrently`](https://www.npmjs.com/package/concurrently):
+
+```json title="package.json"
+{
+  "scripts": {
+    "dev": "concurrently \"qino build --watch\" \"next dev\""
+  }
+}
+```
+
+Changes that land together, such as an editor's save or a branch switch, build once, and a change during a build builds again when it ends. Changes under dot-folders and to dotfiles are ignored, including the image manifest that `build` writes. A failed build prints its error, and the next change builds again. Only the content folder is watched: a change under `qino/`, such as a schema, needs a restart, and so does an image replaced in the media folder.
+
 ## Exit codes
 
 | Code | When                                            |
 | ---- | ----------------------------------------------- |
 | `0`  | Success                                         |
 | `1`  | Unknown or missing command, or any thrown error |
+
+`build --watch` doesn't exit on a failed build: it prints the error and waits for the next change. It exits with `1` when the content folder is gone.
 
 Errors are printed as `Error: <message>`. The messages are listed in [Errors](/docs/api/errors).
 
