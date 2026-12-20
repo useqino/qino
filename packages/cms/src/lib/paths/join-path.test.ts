@@ -18,4 +18,12 @@ describe("joinPath", () => {
   ])("matches path.posix.join for %j", (...segments) => {
     expect(joinPath(...segments)).toBe(nodePath.posix.join(...segments));
   });
+
+  test.each([
+    [["C:\\site\\content", "posts"], "C:/site/content/posts"],
+    [["C:\\site\\content", "../posts"], "C:/site/posts"],
+    [["content\\", "posts\\a.md"], "content/posts/a.md"],
+  ])("reads \\ as / in %j", (segments, joined) => {
+    expect(joinPath(...segments)).toBe(joined);
+  });
 });

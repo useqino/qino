@@ -25,7 +25,7 @@ type TreeNode = {
 | `slug`     | Slash-joined path minus the extension                  |
 | `title`    | Value of the tree's `titleField` in that file          |
 | `fileName` | Basename with extension                                |
-| `filePath` | Absolute path on disk                                  |
+| `filePath` | `contentFolder` joined with the file's path, with `/`  |
 | `children` | Ordered child nodes. Always an array, empty for leaves |
 
 A node has no schema fields and no augment output. Read the content with [getEntry](/docs/api/tree/get-entry).

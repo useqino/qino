@@ -14,7 +14,8 @@ export type SizedObservation = {
 };
 
 /**
- * Where the runtime reads content from. A missing file rejects `readText` with
+ * Where the runtime reads content from, and how it resolves `contentFolder`
+ * for relation root paths, which needs the working directory on disk. A missing file rejects `readText` with
  * an error whose `code` is `"ENOENT"`, as Node's `fs` does, so callers tell it
  * apart from other failures the same way on every source.
  */

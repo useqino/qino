@@ -229,16 +229,16 @@ For reading time or word count, set `markdown: { stats: true }` and derive from 
 
 Every Contentlayer document carries `_id`, `_raw`, `type`, and `body`. Their qino counterparts:
 
-| Contentlayer          | qino                                                                                                                                                          |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `_raw.flattenedPath`  | `_meta.slug`. Relative to the directory, not the content root: `hello-world`, not `posts/hello-world`                                                         |
-| `_raw.sourceFileName` | `_meta.fileName`                                                                                                                                              |
-| `_raw.sourceFilePath` | `_meta.filePath`: `contentFolder` joined with the file's path, with `/` on every OS, such as `content/posts/hello-world.md`. Relative when `contentFolder` is |
-| `_id`                 | `_meta.slug`, unique within one definition. `_id` was the path from the content root, so prefix the directory when you need a global key                      |
-| `type`                | None. The definition you called tells you the type                                                                                                            |
-| `body.raw`            | `markdown`                                                                                                                                                    |
-| `body.html`           | None. Render `markdown` yourself                                                                                                                              |
-| `body.code` (MDX)     | None. Compile `markdown` with your MDX renderer                                                                                                               |
+| Contentlayer          | qino                                                                                                                                                                   |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `_raw.flattenedPath`  | `_meta.slug`. Relative to the directory, not the content root: `hello-world`, not `posts/hello-world`                                                                  |
+| `_raw.sourceFileName` | `_meta.fileName`                                                                                                                                                       |
+| `_raw.sourceFilePath` | `_meta.filePath`. `contentFolder` joined with the file's path, with `/` on every OS, such as `content/posts/hello-world.md`. Relative when `contentFolder` is relative |
+| `_id`                 | `_meta.slug`, unique within one definition. `_id` was the path from the content root, so prefix the directory when you need a global key                               |
+| `type`                | None. The definition you called tells you the type                                                                                                                     |
+| `body.raw`            | `markdown`                                                                                                                                                             |
+| `body.html`           | None. Render `markdown` yourself                                                                                                                                       |
+| `body.code` (MDX)     | None. Compile `markdown` with your MDX renderer                                                                                                                        |
 
 ## 9. Render the body
 
