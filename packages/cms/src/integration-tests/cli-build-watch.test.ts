@@ -93,3 +93,14 @@ test("build --watch exits with 1 once the content folder is gone", async () => {
   expect(await exited).toBe(1);
   expect(output).toContain("Error:");
 }, 60_000);
+
+test("build --watch with a missing content folder fails with lint's error", async () => {
+  await fs.rm(path.join(tmp, "content"), { recursive: true });
+  startWatch();
+  const exited = new Promise<number | null>((resolve) => {
+    child?.on("exit", resolve);
+  });
+
+  expect(await exited).toBe(1);
+  expect(output).toContain('Error: "content" is not a directory');
+}, 60_000);

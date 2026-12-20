@@ -2,6 +2,7 @@
 import { consola } from "consola";
 
 import { toErrorMessage } from "../lib/errors/to-error-message";
+import { assertDirectory } from "../lib/fs/assert-directory";
 import { isDirectory } from "../lib/fs/is-directory";
 import { watchContent } from "../lib/fs/watch-content";
 import { runBuild } from "./build/run-build";
@@ -39,6 +40,8 @@ async function main() {
       if (!flags.includes(WATCH)) return runBuild(loaded);
 
       const { contentFolder } = loaded.context;
+      // Lint's own check, before watching a folder that isn't there.
+      await assertDirectory(contentFolder);
       let stopped = false;
       const watcher = watchContent({
         contentFolder,
