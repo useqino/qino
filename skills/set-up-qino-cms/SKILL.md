@@ -1,6 +1,6 @@
 ---
 name: set-up-qino-cms
-description: Use when adding qino (@qino/cms) to a JavaScript or TypeScript project, when asked to install, set up, or configure qino as the Markdown/JSON content layer of an app, when starting a new blog or content site with qino, when making a qino site agent-ready (llms.txt), or when `qino build` or `qino check` fails during setup.
+description: Use when adding qino (@qino/cms) to a JavaScript or TypeScript project, when asked to install, set up, or configure qino as the Markdown/JSON content layer of an app, when starting a new blog or content site with qino, when making a qino site agent-ready (llms.txt), when it runs without a filesystem (Cloudflare Workers, edge runtimes), or when `qino build` or `qino check` fails during setup.
 ---
 
 # Set up qino CMS
@@ -32,6 +32,7 @@ Before writing anything, find:
 - **Requirements.** Node 22+. If TypeScript is used, 5.9+ with `strict: true`. If these aren't met, stop and tell the user.
 - **Validator.** Any [Standard Schema](https://standardschema.dev) library works. If the project already has one (zod, valibot, arktype), use it. Otherwise also install `zod`.
 - **Framework.** Look for `next.config.*` or similar.
+- **Runtime.** Find where getters will run: a Node server, or a runtime without the content folder, such as a Cloudflare Worker (`cloudflare.config.ts`, `wrangler.*`), another edge runtime, or a prerender that runs in one.
 - **Existing content.** Look for folders of `.md`/`.mdx`/`.markdown`/`.json` content, and a static folder (`public/`) for `mediaFolder`.
 
 The CLI supports `compilerOptions.paths` aliases from the nearest `tsconfig.json` walking up from the working directory, including paths inherited through `extends`. Use the project's aliases in the instance, definitions, and shared schemas. Keep their import chain free of CSS, images, and Markdown imports that need bundler loaders.
@@ -174,7 +175,8 @@ If the app already reads content with its own code and you replace it with qino 
 - **`.gitignore`.** Add `qino/_generated/`. If `initQino` sets `cloud`, use `qino/_generated/*` plus `!qino/_generated/config.json` instead: that file is meant to be committed, and `qino build` fails in CI (`CI` set) when it's stale. Also exclude `qino/_generated/` from Prettier/Biome, or `qino check` reports `config.json` as out of date.
 - **`tsconfig.json`.** `include` must cover `qino/`. If it's narrowed (e.g. `["src"]`), add `"qino"`.
 - **Frameworks.** See the framework examples at `/examples`. If yours isn't listed, don't invent config.
-- **Runtime.** qino reads the file system. Call getters only in server code, never in client components or edge runtimes. If pages render on request, the deployed server needs the content folder; check the deploy's file tracing includes it. See `/guide/installation#runtime`.
+- **Runtime.** Call getters only in server code, never in client components. On Node, qino reads the file system: if pages render on request, the deployed server needs the content folder; check the deploy's file tracing includes it. See `/guide/installation#runtime`.
+- **No filesystem.** When step 1 found a runtime without the content folder, set `contentSnapshot: () => import("./_generated/content-snapshot.js")` on the instance. `qino build` then writes the snapshot into the gitignored `qino/_generated/`, so it must run before `tsc`, before the build, and before dev; in dev, run `qino build --watch` next to the dev server. Such runtimes forbid generating code from strings: a Markdown renderer that compiles MDX at render time, such as `next-mdx-remote`, fails there, so render with `unified` and `hast-util-to-jsx-runtime` instead, and report the swap. See `/guide/without-a-filesystem`.
 - **Dynamic routes.** Check route params against `getAllSlugs()` before calling `getEntry(slug)`, and return a 404 if the slug isn't there. Unknown slugs throw a raw file-system error, and unchecked params shouldn't reach the file system.
 
 ## 5. Make it agent-ready
@@ -270,7 +272,7 @@ Report back:
 
 If something isn't covered here, read one of these pages, or find another in the docs `llms.txt` named at the top:
 
-- guide: `/guide/installation`, `/guide/project-structure`, `/guide/content-folder`, `/guide/frontmatter`, `/guide/cli`
+- guide: `/guide/installation`, `/guide/project-structure`, `/guide/content-folder`, `/guide/frontmatter`, `/guide/cli`, `/guide/without-a-filesystem`
 - concepts: `/concepts/schemas`, `/concepts/relations`, `/concepts/trees`
 - agent-ready: `/guide/agent-ready-content` and its host recipes, `/api/negotiate-markdown`
 - API: `/api`, `/api/errors`

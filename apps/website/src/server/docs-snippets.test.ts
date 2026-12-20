@@ -13,11 +13,13 @@ const FENCES = /^```([^\n]*)\n([\s\S]*?)^```$/gm;
 // ```ts title="src/start.ts" source="apps/website/src/start.ts"
 const SOURCE = /\bsource="([^"]+)"/;
 
-// Code lines, trimmed, without blank or comment-only ones.
+// Code lines, trimmed, without blank or comment-only ones. A trailing comma
+// doesn't count: a JSON snippet that leaves out the entries after a line drops
+// that line's comma.
 function toCodeLines(code: string) {
   return code
     .split("\n")
-    .map((line) => line.trim())
+    .map((line) => line.trim().replace(/,$/, ""))
     .filter((line) => line && !/^(\/\/|\/\*|\*)/.test(line));
 }
 
