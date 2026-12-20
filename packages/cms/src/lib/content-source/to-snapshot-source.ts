@@ -5,8 +5,8 @@ import type {
 } from "../../types/content-snapshot";
 import { createSnapshotSource } from "./create-snapshot-source";
 
-/** A source reading the content snapshot, which must be in this format. */
-export function readSnapshotSource(
+/** Checks the content snapshot is in this format, and reads it as a source. */
+export function toSnapshotSource(
   snapshot: ContentSnapshotExport,
   contentFolder: string,
 ) {

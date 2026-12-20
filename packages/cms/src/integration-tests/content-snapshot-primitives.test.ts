@@ -13,6 +13,9 @@ import type {
 import { createCliProject } from "./create-cli-project";
 import { runQinoBuild } from "./run-qino-build";
 
+type ParseAuthor = () => undefined;
+type SnapshotModule = { default: ContentSnapshot };
+
 let tmp: string;
 
 beforeEach(async () => {
@@ -81,7 +84,7 @@ afterEach(async () => {
 /** The project's definitions, read in this process as a deployed site would. */
 function setup(
   contentSnapshot?: ContentSnapshotLoader,
-  parseAuthor?: () => undefined,
+  parseAuthor?: ParseAuthor,
 ) {
   const qino = initQino({
     contentFolder: path.join(tmp, "content"),
@@ -120,9 +123,9 @@ function setup(
 }
 
 function importSnapshot(file = "content-snapshot.js") {
-  return import(path.join(tmp, "qino/_generated", file)) as Promise<{
-    default: ContentSnapshot;
-  }>;
+  return import(
+    path.join(tmp, "qino/_generated", file)
+  ) as Promise<SnapshotModule>;
 }
 
 async function readAll({ docs, about, posts }: ReturnType<typeof setup>) {

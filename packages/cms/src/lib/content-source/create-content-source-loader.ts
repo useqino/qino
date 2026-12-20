@@ -5,7 +5,7 @@ import type {
 } from "../../types/content-snapshot";
 import type { ContentSource } from "../../types/content-source";
 import { loadFilesystemSource } from "./load-filesystem-source";
-import { readSnapshotSource } from "./read-snapshot-source";
+import { toSnapshotSource } from "./to-snapshot-source";
 
 type SourceConfig = {
   contentFolder: string;
@@ -39,7 +39,7 @@ export function createContentSourceLoader({
     if (current?.snapshot != snapshot) {
       current = {
         snapshot,
-        source: readSnapshotSource(snapshot, contentFolder),
+        source: toSnapshotSource(snapshot, contentFolder),
       };
     }
     return current.source;
