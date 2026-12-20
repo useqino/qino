@@ -1,9 +1,7 @@
-import type { ContentSource } from "../../types/content-source";
+import type { LoadContentSource } from "../../types/content-source";
 import type { DependencyCollector } from "./create-dependency-collector";
 
 type FileLoader<Value> = (data: string) => Promise<Value>;
-
-type LoadSource = () => Promise<ContentSource>;
 
 type FileCacheSlot = {
   version: string;
@@ -20,7 +18,7 @@ type FileCacheSlot = {
  * than grow it, and a missing file or `retain` drops it. A rejected load is
  * dropped too, so the next read retries it.
  */
-export function createFileCache(loadSource: LoadSource) {
+export function createFileCache(loadContentSource: LoadContentSource) {
   const slots = new Map<string, FileCacheSlot>();
 
   return { read, retain };
@@ -34,7 +32,7 @@ export function createFileCache(loadSource: LoadSource) {
     load: FileLoader<Value>,
     dependencies?: DependencyCollector,
   ) {
-    const source = await loadSource();
+    const source = await loadContentSource();
     // A missing file fails in readText, with the error an uncached read throws.
     const observation = await source.observe(filePath);
     if (!observation) {
@@ -84,3 +82,5 @@ export function createFileCache(loadSource: LoadSource) {
     }
   }
 }
+
+export type FileCache = ReturnType<typeof createFileCache>;

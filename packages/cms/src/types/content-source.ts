@@ -7,7 +7,7 @@ export type FolderEntry = {
   kind: "file" | "folder";
 };
 
-export type MediaFileStats = {
+export type SizedObservation = {
   /** In bytes. */
   size: number;
   observation: FileObservation;
@@ -36,7 +36,7 @@ export type ContentSource = {
    */
   readVersionSync: (filePath: string) => string | undefined;
   /** `undefined` when the media file doesn't exist. */
-  observeMedia: (filePath: string) => Promise<MediaFileStats | undefined>;
+  observeMedia: (filePath: string) => Promise<SizedObservation | undefined>;
   /** Rejects when images can't be decoded here, such as without sharp's binary. */
   loadImageDecoder: () => Promise<unknown>;
   decodeImage: (
@@ -45,3 +45,5 @@ export type ContentSource = {
     observation: FileObservation,
   ) => Promise<QinoImage>;
 };
+
+export type LoadContentSource = () => Promise<ContentSource>;

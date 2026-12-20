@@ -1,7 +1,7 @@
 import { isLocalMediaUrl } from "@qino/tooling/media";
 import { parsePath } from "@qino/tooling/relations";
 
-import type { ContentSource } from "../../types/content-source";
+import type { LoadContentSource } from "../../types/content-source";
 import type { AnyMediaConfig } from "../../types/media";
 import type { DependencyCollector } from "../cache/create-dependency-collector";
 import { applyParse } from "../parse/apply-parse";
@@ -18,7 +18,7 @@ type ResolveEntryMediaParams<Entry> = {
   contentFolder: string;
   filePath: string;
   /** Where image files and the image manifest are read from. */
-  loadContentSource: () => Promise<ContentSource>;
+  loadContentSource: LoadContentSource;
   /** Records each image file read, with the observation it was checked against. */
   dependencies?: DependencyCollector;
 };

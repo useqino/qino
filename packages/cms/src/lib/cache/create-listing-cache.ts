@@ -1,6 +1,9 @@
 import { MAX_RESOLVE_DEPTH } from "../../data/globals";
 import type { CollectionViewDefinition } from "../../types/collection-views";
-import type { ContentSource } from "../../types/content-source";
+import type {
+  ContentSource,
+  LoadContentSource,
+} from "../../types/content-source";
 import type { AnyRelations } from "../../types/relations";
 import type { AnyEntry, Slug } from "../../types/utils";
 import { settleInOrder } from "../async/settle-in-order";
@@ -28,7 +31,7 @@ type ListingSource = {
   /** Keeps entries between calls, reused while their files are unchanged. */
   incremental: boolean;
   /** Where the entries' files are read from, to check their versions. */
-  loadContentSource: () => Promise<ContentSource>;
+  loadContentSource: LoadContentSource;
 };
 
 type ListingSlot = {
@@ -62,8 +65,8 @@ type StaleRead = {
  *
  * With `incremental`, each view keeps its entries, before `augment`, with
  * every file they were built from. A call reuses an entry while a sync
- * version check finds each of those files unchanged, and builds the others again. `augment`,
- * `filter`, and `sort` still run on every call.
+ * version check finds each of those files unchanged, and builds the others
+ * again. `augment`, `filter`, and `sort` still run on every call.
  */
 export function createListingCache(source: ListingSource) {
   const states = new Map<string, ListingState>();

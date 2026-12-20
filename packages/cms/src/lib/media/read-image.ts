@@ -44,11 +44,11 @@ export async function readImage({
 }: ReadImageParams) {
   const mediaPath = normalizeMediaUrl(url);
   const absolutePath = nodePath.join(mediaFolder, mediaPath);
-  const stats = await source.observeMedia(absolutePath);
+  const observed = await source.observeMedia(absolutePath);
 
   // One observation serves the rule and the decode, so they describe the same file.
-  if (stats) {
-    const { size, observation } = stats;
+  if (observed) {
+    const { size, observation } = observed;
     dependencies?.record(absolutePath, observation);
     assertRule(size);
     const sharpError = await source.loadImageDecoder().then(
