@@ -13,7 +13,7 @@ import { formatSize } from "../../lib/units/format-size";
 import type { QinoContext } from "../../runtime/qino/init-qino";
 import type { AnyCollection } from "../../types/collection";
 import type {
-  ContentSnapshotData,
+  ContentSnapshot,
   SnapshotFile,
 } from "../../types/content-snapshot";
 import type { FolderEntry } from "../../types/content-source";
@@ -55,7 +55,8 @@ export async function writeContentSnapshot({
     const { directory, extension } = collection[QinoPrimitiveMarker];
     const folder = joinPath(contentFolder, directory);
     const names = await source.listFiles(folder, extension);
-    addEntries(
+    // Lint keeps collection folders apart, so each folder is listed once.
+    folders.set(
       toKey(folder),
       names.map((name) => ({ name, kind: "file" })),
     );
@@ -80,7 +81,7 @@ export async function writeContentSnapshot({
     files: Object.fromEntries(
       [...files].sort(([a], [b]) => compareCodeUnits(a, b)),
     ),
-  } satisfies ContentSnapshotData;
+  } satisfies ContentSnapshot;
 
   // Parsed from a string, not written as an object literal, where a
   // `__proto__` key would set the prototype instead of a listing.
@@ -107,13 +108,5 @@ export async function writeContentSnapshot({
       );
     }
     return key;
-  }
-
-  function addEntries(folder: string, entries: Array<FolderEntry>) {
-    const listed = folders.get(folder) ?? [];
-    for (const entry of entries) {
-      if (!listed.some(({ name }) => name == entry.name)) listed.push(entry);
-    }
-    folders.set(folder, listed);
   }
 }

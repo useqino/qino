@@ -1,5 +1,5 @@
 import { ABSENT_FILE_VERSION } from "../../data/globals";
-import type { ContentSnapshotData } from "../../types/content-snapshot";
+import type { ContentSnapshot } from "../../types/content-snapshot";
 import type { ContentSource } from "../../types/content-source";
 import { toSnapshotKey } from "./to-snapshot-key";
 
@@ -8,7 +8,7 @@ import { toSnapshotKey } from "./to-snapshot-key";
  * missing, as a file absent from disk is: nothing falls back to files.
  */
 export function createSnapshotSource(
-  snapshot: ContentSnapshotData,
+  snapshot: ContentSnapshot,
   contentFolder: string,
 ) {
   return {
@@ -52,17 +52,24 @@ export function createSnapshotSource(
   } satisfies ContentSource;
 
   function getFolder(folder: string) {
-    const key = toSnapshotKey(contentFolder, folder);
-    return key != undefined && Object.hasOwn(snapshot.folders, key)
-      ? snapshot.folders[key]
-      : undefined;
+    return getOwn(snapshot.folders, folder);
   }
 
   function getFile(filePath: string) {
-    const key = toSnapshotKey(contentFolder, filePath);
-    return key != undefined && Object.hasOwn(snapshot.files, key)
-      ? snapshot.files[key]
+    return getOwn(snapshot.files, filePath);
+  }
+
+  function getOwn<T>(record: Readonly<Record<string, T>>, path: string) {
+    const key = toSnapshotKey(contentFolder, path);
+    return key != undefined && Object.hasOwn(record, key)
+      ? record[key]
       : undefined;
+  }
+
+  function rejectDecoding() {
+    return Promise.reject(
+      new Error("A content snapshot holds no images to decode."),
+    );
   }
 
   /** Node's own error for a missing file, so callers see the same one. */

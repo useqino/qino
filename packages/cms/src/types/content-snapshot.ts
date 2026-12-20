@@ -4,14 +4,14 @@ import type { FolderEntry } from "./content-source";
  * The default export of the module `qino build` writes to
  * `qino/_generated/content-snapshot.js`. Only qino reads what's inside.
  */
-export type ContentSnapshot = {
+export type ContentSnapshotExport = {
   /** The format version, which `@qino/cms` checks before reading the rest. */
   readonly qinoContentSnapshot: number;
 };
 
 /** Imports the content snapshot: `() => import("./_generated/content-snapshot.js")`. */
 export type ContentSnapshotLoader = () => Promise<{
-  readonly default: ContentSnapshot;
+  readonly default: ContentSnapshotExport;
 }>;
 
 export type SnapshotFile = {
@@ -20,8 +20,11 @@ export type SnapshotFile = {
   readonly hash: string;
 };
 
-/** What a content snapshot holds. Paths are relative to the content folder, with `/`. */
-export type ContentSnapshotData = ContentSnapshot & {
+/**
+ * What a content snapshot holds, read once `qinoContentSnapshot` matches.
+ * Paths are relative to the content folder, with `/`.
+ */
+export type ContentSnapshot = ContentSnapshotExport & {
   /** From the repository root, for relation root paths. */
   readonly contentFolder: string;
   /** Folder listings, the content folder's own under `""`. */

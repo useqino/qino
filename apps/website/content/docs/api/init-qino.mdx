@@ -154,7 +154,7 @@ The snapshot holds collections for now: trees, items and images come in later re
 ## Throws
 
 - `siteUrl "<siteUrl>" must be an http(s) origin, such as "https://example.com".` A path after the host is rejected, but a trailing `/` is allowed and dropped.
-- `The content snapshot is in format <format>, but this version of @qino/cms reads format <version>. Run \`qino build\` to write it again.`Thrown by the first getter call with`contentSnapshot` set, when the snapshot was written by another version of qino.
+- ``The content snapshot is in format <format>, but this version of @qino/cms reads format <version>. Run `qino build` to write it again.`` Thrown by the first getter call with `contentSnapshot` set, when the snapshot was written by another version of qino.
 
 Folder existence is checked by the CLI, not at creation.
 

@@ -1,6 +1,6 @@
 import { CONTENT_SNAPSHOT_FORMAT } from "../../data/globals";
 import type {
-  ContentSnapshotData,
+  ContentSnapshot,
   ContentSnapshotLoader,
 } from "../../types/content-snapshot";
 import { createSnapshotSource } from "./create-snapshot-source";
@@ -12,10 +12,11 @@ export async function loadSnapshotSource(
 ) {
   const { default: snapshot } = await contentSnapshot();
   const format = snapshot?.qinoContentSnapshot;
+  // Strict: the module is untyped, and a string "1" isn't format 1.
   if (format !== CONTENT_SNAPSHOT_FORMAT) {
     throw new Error(
       `The content snapshot is in format ${format}, but this version of @qino/cms reads format ${CONTENT_SNAPSHOT_FORMAT}. Run \`qino build\` to write it again.`,
     );
   }
-  return createSnapshotSource(snapshot as ContentSnapshotData, contentFolder);
+  return createSnapshotSource(snapshot as ContentSnapshot, contentFolder);
 }
