@@ -8,6 +8,7 @@ import {
 } from "../../data/globals";
 import { loadFilesystemSource } from "../../lib/content-source/load-filesystem-source";
 import { toSnapshotKey } from "../../lib/content-source/to-snapshot-key";
+import { getImageManifestPath } from "../../lib/media/get-image-manifest-path";
 import { joinPath } from "../../lib/paths/join-path";
 import { formatSize } from "../../lib/units/format-size";
 import type { QinoContext } from "../../runtime/qino/init-qino";
@@ -89,6 +90,11 @@ export async function writeContentSnapshot({
     // A missing item file stays missing in the snapshot, as on disk.
     if (await source.isFile(filePath)) await addFile(filePath);
   }
+
+  // Image fields read the image manifest, which `build` has just written:
+  // a snapshot holds no image files.
+  const manifestPath = getImageManifestPath(contentFolder);
+  if (await source.isFile(manifestPath)) await addFile(manifestPath);
 
   const snapshot = {
     qinoContentSnapshot: CONTENT_SNAPSHOT_FORMAT,
