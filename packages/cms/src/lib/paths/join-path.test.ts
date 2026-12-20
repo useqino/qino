@@ -25,6 +25,8 @@ describe("joinPath", () => {
     [["content\\", "posts\\a.md"], "content/posts/a.md"],
     [["\\\\server\\share\\content", "posts"], "//server/share/content/posts"],
     [["//server/share/content", "../posts"], "//server/share/posts"],
+    [["C:\\site\\..\\..\\content", "posts"], "C:/content/posts"],
+    [["\\\\server\\share\\content", "../../../posts"], "//server/share/posts"],
   ])("reads \\ as / in %j", (segments, joined) => {
     expect(joinPath(...segments)).toBe(joined);
   });
