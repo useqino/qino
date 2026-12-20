@@ -43,6 +43,6 @@ export async function build(
   }
 
   if (context.contentSnapshot) {
-    await writeContentSnapshot({ context, collections });
+    await writeContentSnapshot({ context, collections, items, trees });
   }
 }

@@ -2,7 +2,7 @@
 "@qino/cms": minor
 ---
 
-Adds `contentSnapshot` to `initQino`, for sites that run where no filesystem holds the content folder, such as a Cloudflare Worker. Set it to a loader that imports the content snapshot, and `qino build` writes that module, with the text of every file the collections read:
+Adds `contentSnapshot` to `initQino`, for sites that run where no filesystem holds the content folder, such as a Cloudflare Worker. Set it to a loader that imports the content snapshot, and `qino build` writes that module, with the text of every file the collections, trees and items read:
 
 ```ts
 export default initQino({

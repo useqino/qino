@@ -11,12 +11,16 @@ import { toSnapshotKey } from "../../lib/content-source/to-snapshot-key";
 import { joinPath } from "../../lib/paths/join-path";
 import { formatSize } from "../../lib/units/format-size";
 import type { QinoContext } from "../../runtime/qino/init-qino";
+import { isWalkedFolder } from "../../runtime/trees/is-walked-folder";
 import type { AnyCollection } from "../../types/collection";
 import type {
   ContentSnapshot,
   SnapshotFile,
 } from "../../types/content-snapshot";
 import type { FolderEntry } from "../../types/content-source";
+import type { AnyItem } from "../../types/item";
+import type { AnyTree } from "../../types/tree";
+import type { SupportedFileExtension } from "../../types/utils";
 import { compareCodeUnits } from "./compare-code-units";
 import { getGeneratedFilePath } from "./get-generated-file-path";
 import { getRepositoryPath } from "./get-repository-path";
@@ -27,6 +31,13 @@ import { writeGeneratedFile } from "./write-generated-file";
 type WriteContentSnapshotParams = {
   context: QinoContext;
   collections: Array<AnyCollection>;
+  items: Array<AnyItem>;
+  trees: Array<AnyTree>;
+};
+
+type TreeFiles = {
+  extension: SupportedFileExtension;
+  orderFileName: string;
 };
 
 const TYPES = [
@@ -45,6 +56,8 @@ const TYPES = [
 export async function writeContentSnapshot({
   context,
   collections,
+  items,
+  trees,
 }: WriteContentSnapshotParams) {
   const { contentFolder } = context;
   const source = await loadFilesystemSource();
@@ -60,11 +73,21 @@ export async function writeContentSnapshot({
       toKey(folder),
       names.map((name) => ({ name, kind: "file" })),
     );
-    for (const name of names) {
-      const filePath = joinPath(folder, name);
-      const text = await source.readText(filePath);
-      files.set(toKey(filePath), { text, hash: hashText(text) });
-    }
+    for (const name of names) await addFile(joinPath(folder, name));
+  }
+
+  for (const tree of trees) {
+    const { directory, extension, orderFileName } = tree[QinoPrimitiveMarker];
+    await addTreeFolder(joinPath(contentFolder, directory), {
+      extension,
+      orderFileName,
+    });
+  }
+
+  for (const item of items) {
+    const filePath = joinPath(contentFolder, item[QinoPrimitiveMarker].file);
+    // A missing item file stays missing in the snapshot, as on disk.
+    if (await source.isFile(filePath)) await addFile(filePath);
   }
 
   const snapshot = {
@@ -99,6 +122,26 @@ export async function writeContentSnapshot({
   consola.success(
     `content snapshot written: ${files.size} files, ${size}, in qino/_generated/${CONTENT_SNAPSHOT_FILE_NAME}`,
   );
+
+  // What a tree's walk reads: each folder's listing, its files with the
+  // extension, its order file, and the subfolders it walks into.
+  async function addTreeFolder(folder: string, tree: TreeFiles) {
+    const entries = await source.readFolder(folder);
+    folders.set(toKey(folder), entries);
+    for (const { name, kind } of entries) {
+      const path = joinPath(folder, name);
+      if (kind == "folder") {
+        if (isWalkedFolder(name)) await addTreeFolder(path, tree);
+      } else if (name == tree.orderFileName || name.endsWith(tree.extension)) {
+        await addFile(path);
+      }
+    }
+  }
+
+  async function addFile(filePath: string) {
+    const text = await source.readText(filePath);
+    files.set(toKey(filePath), { text, hash: hashText(text) });
+  }
 
   function toKey(filePath: string) {
     const key = toSnapshotKey(contentFolder, filePath);
