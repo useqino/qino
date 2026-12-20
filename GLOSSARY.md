@@ -8,6 +8,10 @@ qino is a flat-file Markdown CMS. It reads a content folder and hands typed entr
 The origin the consumer's website is served at in production. qino builds every absolute link on it, and the cloud UI shows it as the site's address.
 _Avoid_: Base URL, domain, origin (alone), `metadataBase`
 
+**Content snapshot**:
+The copy of the content folder's files that `qino build` writes, for a site to read where there's no filesystem.
+_Avoid_: Content bundle, content cache, manifest, generated content, content source
+
 ## Agent-ready content
 
 **Entry page**:

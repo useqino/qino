@@ -11,6 +11,10 @@ export default defineConfig({
   dts: true,
   clean: true,
   target: "node22",
+  // Code shared by both entries gets its own chunk instead of being exported
+  // from one of them: `cli.mjs` runs the CLI when imported, so a site that
+  // loads the filesystem source must never import it.
+  inputOptions: { preserveEntrySignatures: "strict" },
   // The markdown parser is bundled from devDependencies, so its licenses ship
   // with it.
   plugins: [createLicensesPlugin()],

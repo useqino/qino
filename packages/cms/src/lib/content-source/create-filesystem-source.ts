@@ -11,7 +11,7 @@ import { globCollectionPaths } from "./glob-collection-paths";
 import { observeSize } from "./observe-size";
 
 /**
- * Reads content from disk. Only `loadContentSource` imports this module, and
+ * Reads content from disk. Only `loadFilesystemSource` imports this module, and
  * dynamically, so `node:fs`, `tinyglobby`, and sharp stay out of a bundle that
  * never reads files.
  */

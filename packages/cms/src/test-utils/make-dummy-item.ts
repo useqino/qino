@@ -1,4 +1,5 @@
 import { QinoPrimitiveMarker, QinoPrimitives } from "../data/globals";
+import { loadFilesystemSource } from "../lib/content-source/load-filesystem-source";
 import type { AnyItem } from "../types/item";
 import type { ResolveDepths } from "../types/resolve";
 import type { ContentPath } from "../types/utils";
@@ -20,6 +21,7 @@ export function makeDummyItem({
       is: QinoPrimitives.item,
       instanceId,
       contentFolder: DUMMY_CONTENT_FOLDER,
+      loadContentSource: loadFilesystemSource,
       schema: {} as never,
       file,
       extension: ".json" as const,

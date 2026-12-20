@@ -1,10 +1,12 @@
 import { describe, expect, test } from "vitest";
 
 import type { QinoContext } from "../../runtime/qino/init-qino";
+import { loadFilesystemSource } from "../content-source/load-filesystem-source";
 import { assertCloudEnabled } from "./assert-cloud-enabled";
 
 const base: QinoContext = {
   instanceId: Symbol("test"),
+  loadContentSource: loadFilesystemSource,
   contentFolder: "content",
   mediaFolder: "public",
 };

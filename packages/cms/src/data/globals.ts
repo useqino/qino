@@ -100,3 +100,19 @@ export const RECENT_EDIT_MS = 2_000;
  * so an editor's save, or a branch switch, builds once.
  */
 export const WATCH_DEBOUNCE_MS = 100;
+
+/**
+ * Set on `globalThis` by the CLI, so every qino instance it loads reads files,
+ * even one whose config sets `contentSnapshot`. A registered symbol, since the
+ * config's `@qino/cms` can be another copy of the module than the CLI's.
+ */
+export const ReadsFilesMarker = Symbol.for("qino.readsFiles");
+
+/**
+ * The format of the content snapshot `qino build` writes. A snapshot in
+ * another format is rejected rather than misread.
+ */
+export const CONTENT_SNAPSHOT_FORMAT = 1;
+
+export const CONTENT_SNAPSHOT_FILE_NAME = "content-snapshot.js";
+export const CONTENT_SNAPSHOT_TYPES_FILE_NAME = "content-snapshot.d.ts";

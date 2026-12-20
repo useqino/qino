@@ -1,4 +1,5 @@
 import { QinoPrimitiveMarker, QinoPrimitives } from "../data/globals";
+import { loadFilesystemSource } from "../lib/content-source/load-filesystem-source";
 import { paginate } from "../lib/pagination/paginate";
 import type { AnyCollection } from "../types/collection";
 import type { AnyRelations } from "../types/relations";
@@ -32,6 +33,7 @@ export function makeDummyCollection({
       is: QinoPrimitives.collection,
       instanceId,
       contentFolder: DUMMY_CONTENT_FOLDER,
+      loadContentSource: loadFilesystemSource,
       schema: {} as never,
       directory,
       extension,

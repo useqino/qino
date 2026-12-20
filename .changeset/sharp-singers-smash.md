@@ -1,0 +1,15 @@
+---
+"@qino/cms": minor
+---
+
+Adds `contentSnapshot` to `initQino`, for sites that run where no filesystem holds the content folder, such as a Cloudflare Worker. Set it to a loader that imports the content snapshot, and `qino build` writes that module, with the text of every file the collections read:
+
+```ts
+export default initQino({
+  contentFolder: "src/content",
+  mediaFolder: "public",
+  contentSnapshot: () => import("./_generated/content-snapshot.js"),
+});
+```
+
+With the option set, getters read only the snapshot, never files, and the CLI keeps reading files. `@qino/cms` exports the loader's type, `ContentSnapshotLoader`.

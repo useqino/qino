@@ -6,7 +6,6 @@ import {
 import type { DependencyCollector } from "../../lib/cache/create-dependency-collector";
 import { createFileCache } from "../../lib/cache/create-file-cache";
 import { assertCloudEnabled } from "../../lib/cloud/assert-cloud-enabled";
-import { loadContentSource } from "../../lib/content-source/load-content-source";
 import { resolveMarkdownConfig } from "../../lib/markdown/resolve-markdown-config";
 import { assertMediaConfig } from "../../lib/media/assert-media-config";
 import { resolveEntryMedia } from "../../lib/media/resolve-entry-media";
@@ -160,13 +159,14 @@ export function defineItem<
     ctx.contentFolder,
     file,
   ) as `${string}${Ext}`;
-  const fileCache = createFileCache(loadContentSource);
+  const fileCache = createFileCache(ctx.loadContentSource);
 
   const item = {
     [QinoPrimitiveMarker]: {
       is: QinoPrimitives.item,
       instanceId: ctx.instanceId,
       contentFolder: ctx.contentFolder,
+      loadContentSource: ctx.loadContentSource,
       schema,
       file,
       extension,
@@ -201,7 +201,7 @@ export function defineItem<
       mediaFolder: ctx.mediaFolder,
       contentFolder: ctx.contentFolder,
       filePath: absoluteFilePath,
-      loadContentSource,
+      loadContentSource: ctx.loadContentSource,
       dependencies,
     })) as ResolvedItemView<S, Ext, TaggedRels>;
   }
