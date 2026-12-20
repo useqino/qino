@@ -31,7 +31,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "lint": "biome check .",
-    "check-dist": "tsc --project tsconfig.dist.json && node build/read-content-from-dist.mjs && publint && pnpm pack --out .check-dist.tgz && attw .check-dist.tgz --profile esm-only; status=$?; node -e \"require('node:fs').rmSync('.check-dist.tgz',{force:true})\"; exit $status"
+    "check-dist": "tsc --project tsconfig.dist.json && node build/read-content-from-dist.mjs && node node_modules/jiti/lib/jiti-cli.mjs build/check-neutral-dist.ts && publint && pnpm pack --out .check-dist.tgz && attw .check-dist.tgz --profile esm-only; status=$?; node -e \"require('node:fs').rmSync('.check-dist.tgz',{force:true})\"; exit $status"
   },
   "publishConfig": {
     "access": "public",

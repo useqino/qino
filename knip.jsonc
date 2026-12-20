@@ -9,7 +9,9 @@
   "workspaces": {
     "packages/cms": {
       // Vitest runs these through its typecheck setting, not as test files.
-      "entry": ["src/**/*.test-d.ts"],
+      // check-dist runs the neutral check through jiti's CLI, which knip
+      // doesn't follow.
+      "entry": ["src/**/*.test-d.ts", "build/check-neutral-dist.ts"],
       "ignoreDependencies": [
         // The bundled @qino/tooling imports them: as dependencies, they stay
         // external instead of being inlined into dist.

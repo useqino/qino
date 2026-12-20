@@ -1,6 +1,7 @@
 import { defineConfig } from "tsdown";
 
 import { createLicensesPlugin } from "./build/create-licenses-plugin";
+import { createVfileBrowserPlugin } from "./build/create-vfile-browser-plugin";
 
 export default defineConfig({
   entry: {
@@ -17,5 +18,5 @@ export default defineConfig({
   inputOptions: { preserveEntrySignatures: "strict" },
   // The markdown parser is bundled from devDependencies, so its licenses ship
   // with it.
-  plugins: [createLicensesPlugin()],
+  plugins: [createLicensesPlugin(), createVfileBrowserPlugin()],
 });
