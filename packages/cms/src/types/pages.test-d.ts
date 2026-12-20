@@ -211,8 +211,12 @@ describe("cli.build.contentSnapshot", () => {
     initQino({
       contentFolder: "c",
       mediaFolder: "p",
-      // @ts-expect-error: a boolean, the loader goes on initQino
-      cli: { build: { contentSnapshot: () => import("./index") } },
+      cli: {
+        build: {
+          // @ts-expect-error: a boolean, the loader goes on initQino
+          contentSnapshot: "qino/_generated/content-snapshot.js",
+        },
+      },
     });
   });
 });
