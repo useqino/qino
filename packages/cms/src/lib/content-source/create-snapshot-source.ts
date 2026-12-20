@@ -41,14 +41,8 @@ export function createSnapshotSource(
       getFile(filePath)?.hash ?? ABSENT_FILE_VERSION,
     // A snapshot holds no media files: images come from the image manifest.
     observeMedia: async () => undefined,
-    loadImageDecoder: () =>
-      Promise.reject(
-        new Error("A content snapshot holds no images to decode."),
-      ),
-    decodeImage: () =>
-      Promise.reject(
-        new Error("A content snapshot holds no images to decode."),
-      ),
+    loadImageDecoder: rejectDecoding,
+    decodeImage: rejectDecoding,
   } satisfies ContentSource;
 
   function getFolder(folder: string) {
