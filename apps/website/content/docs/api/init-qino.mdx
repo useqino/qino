@@ -134,7 +134,7 @@ It's meant for dev. A production build prerenders its pages, and a content chang
 
 ## Content snapshot
 
-A site that runs where there's no filesystem holding the content folder, such as a Cloudflare Worker or another edge runtime, reads a content snapshot instead: a module that `qino build` writes with the text of every file the primitives read. Set `contentSnapshot` to a loader that imports it:
+A site that runs where there's no filesystem holding the content folder, such as a Cloudflare Worker or another edge runtime, reads a content snapshot instead: a module that `qino build` writes with the text of every file the primitives read. Set `contentSnapshot` to a loader that imports it. [Without a filesystem](/docs/guide/without-a-filesystem) covers the whole setup:
 
 ```ts title="qino/index.ts"
 export default initQino({
@@ -145,7 +145,7 @@ export default initQino({
 ```
 
 - With the option set, `qino build` writes `qino/_generated/content-snapshot.js`, and a `content-snapshot.d.ts` that types it, after `check` passes, in CI too. It prints the snapshot's size, which counts toward the site's bundle.
-- Getters read only the snapshot, never files. They call the loader on every read, which costs little once the module is imported, so a dev server that swaps in a rewritten snapshot is read from then on, and `incrementalEntries` rebuilds only the entries whose files changed. A file it doesn't hold is missing, as a file absent from disk is. Run `qino build` again after a content change, or `qino build --watch` while a dev server runs. See [Watch mode](/docs/guide/cli#watch-mode).
+- Getters read only the snapshot, never files. They call the loader on every read, which costs little once the module is imported, so a dev server that swaps in a rewritten snapshot is read from then on, and `incrementalEntries` rebuilds only the entries whose files changed. A file it doesn't hold is missing, as a file absent from disk is. Run `qino build` again after a content change, or `qino build --watch` while a dev server runs. Under Vite, a rewritten snapshot also re-runs `qino/index.ts`, so caches start fresh and `incrementalEntries` saves nothing. See [Watch mode](/docs/guide/cli#watch-mode).
 - The CLI never calls the loader, and always reads files.
 - `@qino/cms` exports the loader's type, `ContentSnapshotLoader`.
 

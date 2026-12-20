@@ -43,7 +43,8 @@ export type QinoConfig = {
    * from files, for runtimes without a filesystem:
    * `contentSnapshot: () => import("./_generated/content-snapshot.js")`. When
    * set, `qino build` writes the snapshot, and every getter reads only the
-   * snapshot. The CLI always reads files, and never calls the loader.
+   * snapshot. The CLI always reads files, and never calls the loader. See
+   * https://www.qino.works/docs/guide/without-a-filesystem.
    */
   readonly contentSnapshot?: ContentSnapshotLoader;
   /**

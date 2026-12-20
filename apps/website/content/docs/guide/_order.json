@@ -6,5 +6,6 @@
   "frontmatter.mdx",
   "cli.mdx",
   "agent-ready-content.mdx",
+  "without-a-filesystem.mdx",
   "cloud.mdx"
 ]

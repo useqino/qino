@@ -13,3 +13,5 @@ export default initQino({
 ```
 
 With the option set, getters read only the snapshot, never files, and the CLI keeps reading files. Image fields read the image manifest from the snapshot, without `sharp` or the media folder. `@qino/cms` exports the loader's type, `ContentSnapshotLoader`.
+
+See [Without a filesystem](https://www.qino.works/docs/guide/without-a-filesystem) for the setup, dev and Markdown rendering.

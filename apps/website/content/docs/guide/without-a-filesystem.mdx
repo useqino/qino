@@ -1,0 +1,104 @@
+---
+title: Without a filesystem
+description: Read content from a content snapshot where the server can't read files, such as a Cloudflare Worker or another edge runtime.
+---
+
+Getters read the content folder's files on every call. Where the server has no filesystem, or none holding the content folder, they read a content snapshot instead: a module that `qino build` writes with the text of every file your primitives read. The site's bundler imports it like any other module, so the content ships inside the server bundle.
+
+Opt in when the code that calls getters runs without the content folder: a Cloudflare Worker, another edge runtime, or a prerender that runs in one. A Node server that deploys with the content folder doesn't need it.
+
+The [`tanstack-start` example](https://github.com/useqino/qino/tree/main/examples/tanstack-start) runs this setup: TanStack Start on Cloudflare's Vite plugin, which prerenders and serves pages in workerd, the Workers runtime.
+
+## Set it up
+
+Set [`contentSnapshot`](/docs/api/init-qino#content-snapshot) to a loader that imports the snapshot:
+
+```ts title="qino/index.ts" source="examples/tanstack-start/qino/index.ts"
+import { initQino } from "@qino/cms";
+
+export default initQino({
+  contentFolder: "content",
+  mediaFolder: "public",
+  contentSnapshot: () => import("./_generated/content-snapshot.js"),
+});
+```
+
+With the option set, `qino build` writes `qino/_generated/content-snapshot.js` and a `content-snapshot.d.ts` that types it. Write the `import()` yourself, as above: a bundler only includes a module it can see imported from your code.
+
+The snapshot copies your content, so don't commit it: gitignore `qino/_generated/`, or with `cloud` set, everything in it but `config.json`. The import fails to type-check until the snapshot exists, so run `qino build` before type checking, as the build does:
+
+```json title="package.json" source="examples/tanstack-start/package.json"
+{
+  "scripts": {
+    "prebuild": "qino build",
+    "build": "vite build",
+    "check-types": "tsc --noEmit"
+  }
+}
+```
+
+In CI, run `qino build` before `tsc` too, or make type checking depend on the build, as the example does in Turbo.
+
+## In dev
+
+Run [`qino build --watch`](/docs/guide/cli#watch-mode) next to the dev server: it rewrites the snapshot whenever a file in the content folder changes, and the next page load shows the change. Build once before both start, so the dev server's first import finds a snapshot:
+
+```json title="package.json" source="examples/tanstack-start/package.json"
+{
+  "scripts": {
+    "predev": "qino build",
+    "dev": "concurrently --kill-others --names qino,vite \"qino build --watch\" \"vite dev\""
+  }
+}
+```
+
+Under Vite, a rewritten snapshot also re-runs `qino/index.ts`, so qino's caches start fresh, and every entry is parsed again on the next load. [`incrementalEntries`](/docs/api/init-qino#incremental-entries) saves nothing there; results stay correct.
+
+## The bundle
+
+The snapshot counts toward the server bundle. `qino build` prints its size:
+
+```txt
+✔ content snapshot written: 9 files, 4KB, in qino/_generated/content-snapshot.js
+```
+
+It holds text only. Images stay in `mediaFolder`, served as static files, and image fields read their width, height and blur placeholder from the snapshot's copy of the [image manifest](/docs/guide/cli#image-manifest). Getters never load `sharp`.
+
+qino itself needs no Node.js APIs to read a snapshot. Your framework may: TanStack Start's server rendering imports `node:stream`, so the example keeps the Node.js compatibility that Workers turn on by default from compatibility date 2026-08-04.
+
+## Rendering Markdown
+
+Some runtimes, Cloudflare Workers among them, forbid generating code from strings: `eval` and `new Function` throw. Markdown renderers that compile MDX at request time, such as `next-mdx-remote`, rely on them, so they fail there, while prerendering or on each request.
+
+Render with a pipeline that builds elements instead. The example's server functions turn an entry's Markdown into an HTML syntax tree, which is plain data they can return:
+
+```ts title="src/server/to-hast.ts" source="examples/tanstack-start/src/server/to-hast.ts"
+import remarkParse from "remark-parse";
+import remarkRehype from "remark-rehype";
+import { unified } from "unified";
+
+const processor = unified().use(remarkParse).use(remarkRehype);
+
+export async function toHast(markdown: string) {
+  return processor.run(processor.parse(markdown));
+}
+```
+
+The page turns the tree into elements, mapping any element to a component:
+
+```tsx title="src/components/markdown-body.tsx" source="examples/tanstack-start/src/components/markdown-body.tsx"
+import type { Root } from "hast";
+import { toJsxRuntime } from "hast-util-to-jsx-runtime";
+import type { ComponentProps } from "react";
+import { Fragment, jsx, jsxs } from "react/jsx-runtime";
+
+type MarkdownBodyProps = { tree: Root };
+
+const components = {
+  a: (props: ComponentProps<"a">) => <a {...props} className="link" />,
+};
+
+export function MarkdownBody({ tree }: MarkdownBodyProps) {
+  return toJsxRuntime(tree, { Fragment, jsx, jsxs, components });
+}
+```
