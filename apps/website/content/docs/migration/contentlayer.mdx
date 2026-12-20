@@ -331,7 +331,7 @@ export type Post = Infer<typeof postCollection>["output"];
 
 ## 12. Validate on build
 
-Contentlayer builds content inside `next dev` and `next build`. qino has no build step for content: getters read files on every call, so an edited file shows on the next getter call. The exception is a site that runs [without a filesystem](/docs/guide/without-a-filesystem), such as a Cloudflare Worker: it reads a content snapshot that `qino build` writes, and `qino build --watch` rewrites in dev. Under `next dev`, that means the next page load. In production, prerendered and cached pages don't run their getters on each request, so content changes need a rebuild or a revalidation. Drop `useLiveReload`: the browser no longer refreshes on its own when content changes, so reload the page.
+Contentlayer builds content inside `next dev` and `next build`. qino has no build step for content: getters read files on every call, so an edited file shows on the next getter call. Under `next dev`, that means the next page load. The exception is a site that runs [without a filesystem](/docs/guide/without-a-filesystem), such as a Cloudflare Worker: it reads a content snapshot that `qino build` writes, and `qino build --watch` rewrites in dev. In production, prerendered and cached pages don't run their getters on each request, so content changes need a rebuild or a revalidation. Drop `useLiveReload`: the browser no longer refreshes on its own when content changes, so reload the page.
 
 Validation and slug types come from the CLI. Run it before the app builds:
 

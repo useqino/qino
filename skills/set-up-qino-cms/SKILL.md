@@ -1,6 +1,6 @@
 ---
 name: set-up-qino-cms
-description: Use when adding qino (@qino/cms) to a JavaScript or TypeScript project, when asked to install, set up, or configure qino as the Markdown/JSON content layer of an app, when starting a new blog or content site with qino, when making a qino site agent-ready (llms.txt), when it runs without a filesystem (Cloudflare Workers, edge runtimes), or when `qino build` or `qino check` fails during setup.
+description: Use when adding qino (@qino/cms) to a JavaScript or TypeScript project, when asked to install, set up, or configure qino as the Markdown/JSON content layer of an app, when starting a new blog or content site with qino, when making a qino site agent-ready (llms.txt), when deploying a qino site to Cloudflare Workers or another runtime without a filesystem, or when `qino build` or `qino check` fails during setup.
 ---
 
 # Set up qino CMS
@@ -176,7 +176,7 @@ If the app already reads content with its own code and you replace it with qino 
 - **`tsconfig.json`.** `include` must cover `qino/`. If it's narrowed (e.g. `["src"]`), add `"qino"`.
 - **Frameworks.** See the framework examples at `/examples`. If yours isn't listed, don't invent config.
 - **Runtime.** Call getters only in server code, never in client components. On Node, qino reads the file system: if pages render on request, the deployed server needs the content folder; check the deploy's file tracing includes it. See `/guide/installation#runtime`.
-- **No filesystem.** When step 1 found a runtime without the content folder, set `contentSnapshot: () => import("./_generated/content-snapshot.js")` on the instance. `qino build` then writes the snapshot into the gitignored `qino/_generated/`, so it must run before `tsc`, before the build, and before dev; in dev, run `qino build --watch` next to the dev server. Such runtimes forbid generating code from strings: a Markdown renderer that compiles MDX at render time, such as `next-mdx-remote`, fails there, so render with `unified` and `hast-util-to-jsx-runtime` instead, and report the swap. See `/guide/without-a-filesystem`.
+- **No filesystem.** When step 1 found a runtime without the content folder, set `contentSnapshot: () => import("./_generated/content-snapshot.js")` on the instance. `qino build` then writes the snapshot into the gitignored `qino/_generated/`, so it must run before `tsc`, before the build, and before dev; in dev, run `qino build --watch` next to the dev server. Where the runtime forbids generating code from strings, as Cloudflare Workers do, a Markdown renderer that compiles MDX at render time, such as `next-mdx-remote`, fails, so render with `unified` and `hast-util-to-jsx-runtime` instead, and report the swap. See `/guide/without-a-filesystem`.
 - **Dynamic routes.** Check route params against `getAllSlugs()` before calling `getEntry(slug)`, and return a 404 if the slug isn't there. Unknown slugs throw a raw file-system error, and unchecked params shouldn't reach the file system.
 
 ## 5. Make it agent-ready

@@ -86,7 +86,7 @@ Add `qino build` as a `prebuild` step so lint, content validation, and type gene
 
 ## Runtime
 
-qino reads content from the file system with Node.js APIs, so getters only run in server code: build scripts, prerendering, React Server Components, route loaders, server functions, and API routes. They never run in the browser, so don't import definitions from `qino/` into client components. Edge runtimes without a file system, such as Cloudflare Workers or Vercel Edge Functions, are not supported.
+qino reads content from the file system with Node.js APIs, so getters only run in server code: build scripts, prerendering, React Server Components, route loaders, server functions, and API routes. They never run in the browser, so don't import definitions from `qino/` into client components. Runtimes without a file system, such as Cloudflare Workers or Vercel Edge Functions, read a content snapshot instead: see [Without a filesystem](/docs/guide/without-a-filesystem).
 
 Prerendered pages read content at build time and need nothing at runtime. Pages rendered on request read it from the deployed server, so the content folder must exist in that server's working directory. Platforms that bundle only the files your code imports can leave it out:
 
