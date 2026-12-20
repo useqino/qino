@@ -20,10 +20,11 @@ Vite runs. Keep `src/routeTree.gen.ts` in version control; Vite regenerates it.
 
 The build prerenders every page, and every page's Markdown, into Nitro's public
 output, `.output/public`: Cloudflare renders nothing on request (ADR 0003).
-Workers Builds deploys `main` to production and every other branch to a preview,
-and Cloudflare Web Analytics, set up on the zone, measures visits and Core Web
-Vitals without a script in the site. `/contentlayer-exit` is
-prerendered generic, and its `?repo=` query personalises it in the browser.
+Workers Builds deploys `main` to production at `www.qino.works`, and every other
+branch to a preview on workers.dev, and Cloudflare Web Analytics, set up on the
+zone, measures visits and Core Web Vitals without a script in the site.
+`/contentlayer-exit` is prerendered generic, and its `?repo=` query personalises
+it in the browser.
 `/migrate-from-contentlayer` redirects to it through `_redirects`.
 
 The docs tree and compiled MDX are also generated during prerendering using
