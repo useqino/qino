@@ -16,7 +16,25 @@ import { runQinoBuild } from "./run-qino-build";
 
 type SnapshotModule = { default: ContentSnapshot };
 
-const sharpImports = vi.hoisted(() => ({ count: 0 }));
+type SetupOptions = {
+  contentSnapshot?: ContentSnapshotLoader;
+  avatarSize?: MediaSize;
+};
+
+// `loadSharp` keeps its first import, so a later call doesn't import again:
+// both are counted.
+const sharpImports = vi.hoisted(() => ({ count: 0, loads: 0 }));
+
+vi.mock("../lib/media/load-sharp", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("../lib/media/load-sharp")>();
+  return {
+    loadSharp: () => {
+      sharpImports.loads += 1;
+      return actual.loadSharp();
+    },
+  };
+});
 
 // A runtime without sharp: qino build, in a child process, still has it.
 vi.mock("sharp", () => {
@@ -71,10 +89,7 @@ afterEach(async () => {
 });
 
 /** The project's definitions, read in this process as a deployed site would. */
-function setup(
-  contentSnapshot?: ContentSnapshotLoader,
-  avatarSize?: MediaSize,
-) {
+function setup({ contentSnapshot, avatarSize }: SetupOptions = {}) {
   const qino = initQino({
     contentFolder: path.join(tmp, "content"),
     mediaFolder: path.join(tmp, "public"),
@@ -127,9 +142,10 @@ test("image fields read the snapshot's image manifest, never the media folder or
   );
   await fs.rm(path.join(tmp, "content"), { recursive: true });
   sharpImports.count = 0;
+  sharpImports.loads = 0;
 
   const fromSnapshot = await readHello(
-    setup(async () => ({ default: snapshot })),
+    setup({ contentSnapshot: async () => ({ default: snapshot }) }),
   );
 
   expect(fromSnapshot).toEqual(fromFiles);
@@ -137,16 +153,19 @@ test("image fields read the snapshot's image manifest, never the media folder or
     cover: { src: "/cover.webp", width: 32, height: 16 },
     author: { avatar: { src: "/avatars/jane.png", width: 256, height: 256 } },
   });
-  expect(sharpImports.count).toBe(0);
+  expect(sharpImports).toEqual({ count: 0, loads: 0 });
 }, 60_000);
 
 test("a size rule fails against the manifest's size as against the file's", async () => {
-  const fromFiles = await readHello(setup(undefined, "50KB"));
+  const fromFiles = await readHello(setup({ avatarSize: "50KB" }));
   const snapshot = await importSnapshot();
   await fs.rm(path.join(tmp, "content"), { recursive: true });
 
   const fromSnapshot = await readHello(
-    setup(async () => ({ default: snapshot }), "50KB"),
+    setup({
+      contentSnapshot: async () => ({ default: snapshot }),
+      avatarSize: "50KB",
+    }),
   );
 
   expect(fromFiles).toMatch(
@@ -168,15 +187,17 @@ test("an image missing from the manifest fails as a missing image does without f
   await fs.rm(path.join(tmp, "content"), { recursive: true });
 
   const fromSnapshot = await readHello(
-    setup(async () => ({
-      default: {
-        ...snapshot,
-        files: {
-          ...snapshot.files,
-          ".qino/images.json": { text, hash: "edited" },
+    setup({
+      contentSnapshot: async () => ({
+        default: {
+          ...snapshot,
+          files: {
+            ...snapshot.files,
+            ".qino/images.json": { text, hash: "edited" },
+          },
         },
-      },
-    })),
+      }),
+    }),
   );
 
   expect(fromFiles).toMatch(/"\/cover\.webp" doesn't exist in /u);
