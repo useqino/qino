@@ -2,7 +2,7 @@
 
 Supersedes [ADR 0003](0003-website-serves-prerendered-files-through-a-negotiation-worker.md).
 
-qino.works builds with Cloudflare's Vite plugin, so dev, prerendering and requests all run in workerd and read content from the content snapshot (ADR 0004). It does this to prove the snapshot on qino's own site. The build still prerenders every page and Markdown URL, and the Worker serves those files first: it negotiates Markdown and serves the prerendered 404 pages as before, and hands a request to TanStack Start only when no file answers it, such as `/contentlayer-exit?repo=`. MDX bodies render without evaluating code: the server parses them with `remark-mdx` into an HTML syntax tree, and the page builds elements from it with `hast-util-to-jsx-runtime`, so an MDX expression, `import` or `export` fails the build.
+qino.works builds with Cloudflare's Vite plugin, so dev, prerendering and requests all run in workerd and read content from the content snapshot (ADR 0004). It does this to prove the snapshot on qino's own site. The build still prerenders every page and Markdown URL, and the Worker serves those files first: it negotiates Markdown and serves the prerendered 404 pages as before, and hands a request to TanStack Start only when no file answers it, or for `/contentlayer-exit?repo=`, whose prerendered file is generic. MDX bodies render without evaluating code: the server parses them with `remark-mdx` into an HTML syntax tree, and the page builds elements from it with `hast-util-to-jsx-runtime`, so an MDX expression, `import` or `export` fails the build.
 
 ## Consequences
 
