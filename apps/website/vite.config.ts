@@ -39,6 +39,8 @@ export default defineConfig(async ({ command, mode }) => {
           ...notFoundPages.map((page) => ({
             path: page,
             prerender: { outputPath: `${page}.html` },
+            // They answer 404 on a deploy: not pages for crawlers.
+            sitemap: { exclude: true },
           })),
           // Every page's Markdown, which no link may reach: nothing serves a
           // Markdown URL the build didn't write.
