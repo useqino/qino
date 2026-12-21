@@ -48,7 +48,7 @@
     "nitro": "3.0.260903-beta",
     "tailwindcss": "4.3.5",
     "typescript": "6.0.3",
-    "vite": "8.4.2",
+    "vite": "8.4.4",
     "vitest": "5.1.2",
     "wrangler": "4.175.0"
   }
