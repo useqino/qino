@@ -18,6 +18,10 @@ const files: Record<string, StaticFile> = {
   "/blog/hello": { body: "<h1>Hello</h1>", type: "text/html; charset=utf-8" },
   "/blog/hello.md": { body: "# Hello\n", type: "text/markdown; charset=utf-8" },
   "/cloud": { body: "<h1>Cloud</h1>", type: "text/html; charset=utf-8" },
+  "/contentlayer-exit": {
+    body: "<h1>Contentlayer exit</h1>",
+    type: "text/html; charset=utf-8",
+  },
   "/404": { body: "<h1>Page not found</h1>", type: "text/html; charset=utf-8" },
   "/docs/404": {
     body: "<h1>Docs page not found</h1>",
@@ -360,4 +364,23 @@ test("the prerender header does nothing on a request from outside the build", as
     expect(await response.text(), origin).toBe("<h1>CLI</h1>");
   }
   expect(rendered).toEqual([]);
+});
+
+test("/contentlayer-exit with ?repo= goes to Start, which renders the repo", async () => {
+  rendered.length = 0;
+  const response = await get("/contentlayer-exit?repo=acme-co/site");
+
+  expect(await response.text()).toBe("<h1>Rendered /contentlayer-exit</h1>");
+  expect(rendered).toEqual(["/contentlayer-exit"]);
+});
+
+test("/contentlayer-exit without ?repo= is the prerendered file", async () => {
+  for (const path of [
+    "/contentlayer-exit",
+    "/contentlayer-exit?utm_source=x",
+  ]) {
+    expect(await (await get(path)).text(), path).toBe(
+      "<h1>Contentlayer exit</h1>",
+    );
+  }
 });

@@ -15,8 +15,8 @@ export type Render = (request: Request) => Response | Promise<Response>;
 /**
  * Serves the prerendered site, negotiating Markdown on pages that have it, and
  * answers an unknown path with the nearest not-found page, or qino's Markdown
- * 404 when the request wants Markdown. Start renders what no file answers, and
- * every request the build prerenders.
+ * 404 when the request wants Markdown. Start renders what no file answers,
+ * `/contentlayer-exit?repo=`, and every request the build prerenders.
  */
 export async function handleRequest(
   request: Request,
@@ -42,6 +42,10 @@ export async function handleRequest(
   }
   if (request.method != "GET" && request.method != "HEAD") {
     return assets.fetch(request);
+  }
+  // The one page that renders per request: the prerendered file is generic.
+  if (url.pathname == "/contentlayer-exit" && url.searchParams.has("repo")) {
+    return render(request);
   }
 
   const page = getPageMarkdownLink(url.pathname);
