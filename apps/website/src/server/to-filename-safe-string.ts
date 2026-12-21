@@ -1,3 +1,5 @@
+type JsonObject = Record<string, unknown>;
+
 /** JSON with sorted keys, and characters a file name can't hold replaced. */
 export function toFilenameSafeString(json: unknown) {
   const sortKeys = (_: string, value: unknown) =>
@@ -5,7 +7,7 @@ export function toFilenameSafeString(json: unknown) {
       ? Object.fromEntries(
           Object.keys(value)
             .sort()
-            .map((key) => [key, (value as Record<string, unknown>)[key]]),
+            .map((key) => [key, (value as JsonObject)[key]]),
         )
       : value;
   return JSON.stringify(json ?? "", sortKeys)

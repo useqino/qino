@@ -7,7 +7,8 @@ import { prerenderHeader } from "./prerender-header";
  */
 export function getPrerenderCollector(request: Request) {
   const collector = request.headers.get(prerenderHeader);
-  if (!collector || new URL(request.url).hostname != "localhost") return null;
+  if (!collector || !URL.canParse(collector)) return null;
+  if (new URL(request.url).hostname != "localhost") return null;
   const url = new URL(collector);
   return url.hostname == "127.0.0.1" ? url : null;
 }

@@ -50,8 +50,9 @@ updates require a rebuild; refresh an open page to pick up the new deployment.
 workerd, so a content edit rewrites the snapshot and shows on the next load.
 Development uses live server functions and marks docs loaders stale immediately,
 so revisiting a page refreshes its content. Variables such as `GITHUB_TOKEN` go in
-a gitignored `.dev.vars`; the build calls GitHub without a token, so star and
-download counts are frozen at build time and no secret is deployed. Internal documentation links in MDX use the router and intent
+a gitignored `.dev.vars`, which a local build's prerender reads too. Workers
+Builds has none, so it calls GitHub without a token. Star and download counts
+are frozen at build time, and no secret is deployed. Internal documentation links in MDX use the router and intent
 preloading; external links, downloads, and heading anchors use native links.
 Unknown docs slugs are checked
 against the docs tree, and unknown post slugs against the posts' slugs, before
