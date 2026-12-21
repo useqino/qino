@@ -70,7 +70,7 @@ nitro({
 });
 ```
 
-The server function answers Markdown URLs that weren't prerendered, so it reads content at request time, and the content folder has to be copied into the server output: see [Runtime](/docs/guide/installation#runtime).
+The server function answers Markdown URLs that weren't prerendered, so it reads content at request time, and the content folder has to be copied into the function: see [qino with Nitro](/docs/guide/without-a-filesystem/nitro#with-a-filesystem).
 
 - **Paths:** the regexes match only page paths. Markdown URLs, assets and framework files never match, because a slug is word characters and `-`. Vercel substitutes `$1` and `$2` in header values too.
 - **The homepage:** `/` rewrites to `/index.md`, which `qino build` writes from `llms.txt`, and its `Link` header also points agents at `llms.txt` with `rel="describedby"`.
