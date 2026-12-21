@@ -23,7 +23,16 @@
     // Worker, even when no file matches, so it couldn't answer the Markdown 404.
     // `/404`, the site's not-found page, runs it to answer 404 rather than 200,
     // as the other pages in `src/lib/not-found-pages.ts` do under their folder.
+    // `/contentlayer-exit` runs it so that `?repo=` renders in Start.
     // Any other path reaches the Worker when no file matches, for its 404.
-    "run_worker_first": ["/", "/404", "/docs", "/docs/*", "/blog", "/blog/*"]
+    "run_worker_first": [
+      "/",
+      "/404",
+      "/docs",
+      "/docs/*",
+      "/blog",
+      "/blog/*",
+      "/contentlayer-exit"
+    ]
   }
 }

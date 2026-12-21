@@ -24,8 +24,9 @@ page, and every page's Markdown, into `dist/client`.
 Workers Builds deploys `main` to production at `www.qino.works`, and every other
 branch to a preview on workers.dev, and Cloudflare Web Analytics, set up on the
 zone, measures visits and Core Web Vitals without a script in the site.
-`/contentlayer-exit` is prerendered generic, and its `?repo=` query personalises
-it in the browser.
+`/contentlayer-exit` is prerendered generic, and with a `?repo=` query the Worker
+has Start render it on request, so the server's HTML names the repo: the one page
+qino.works renders on request (ADR 0005).
 `/migrate-from-contentlayer` redirects to it through `_redirects`.
 
 The docs tree and MDX trees are also generated during prerendering, through
