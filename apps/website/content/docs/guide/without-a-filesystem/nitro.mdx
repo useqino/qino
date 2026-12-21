@@ -1,0 +1,85 @@
+---
+title: qino with Nitro
+description: Ship the content folder next to Nitro's server on presets with a filesystem, or read a content snapshot on presets without one.
+---
+
+Nitro 3 builds the server for TanStack Start and other Vite frameworks, for the runtime its preset names. Getters read the content folder with `node:fs`, from the server's working directory. Whether the deployed server can do that depends on the preset.
+
+| Preset                                                  | Filesystem at request time        | Getters read                                           |
+| ------------------------------------------------------- | --------------------------------- | ------------------------------------------------------ |
+| `node-server`, `bun`, `deno-server`                     | The machine you run the server on | `content/` where you start the server                  |
+| `vercel`, `netlify`                                     | The function's own folder         | `content/`, copied into the function                   |
+| `cloudflare-module`, `cloudflare-pages`, `netlify-edge` | None                              | A [content snapshot](/docs/guide/without-a-filesystem) |
+
+These are Nitro 3's names. Nitro 2's `vercel-edge` has no filesystem either: use the snapshot there.
+
+Prerendered pages were rendered at build time, so on every preset they need nothing at request time. This page is for the pages you don't prerender.
+
+## With a filesystem
+
+Getters resolve `contentFolder` against the server's working directory, which Nitro never changes. On `node-server`, `bun` and `deno-server`, start the server from the project root, where `content/` already is:
+
+```sh title="Terminal"
+node .output/server/index.mjs
+```
+
+If you deploy `.output` alone, copy `content/` into the folder you start the server from. On `deno-server`, `deno task start` runs from `.output`, where Nitro writes its `deno.json`: copy `content/` there.
+
+On `vercel` and `netlify`, a function runs in its own folder, and holds only what Nitro writes there. Copy the content folder into it once the server is compiled, under the name `contentFolder` gives it. On Netlify, set `preset: "netlify"`:
+
+```ts title="vite.config.ts"
+import { cp } from "node:fs/promises";
+import { join } from "node:path";
+
+import { tanstackStart } from "@tanstack/react-start/plugin/vite";
+import viteReact from "@vitejs/plugin-react";
+import { nitro } from "nitro/vite";
+import { defineConfig } from "vite";
+
+export default defineConfig({
+  plugins: [
+    tanstackStart(),
+    nitro({
+      preset: "vercel",
+      modules: [
+        (instance) => {
+          instance.hooks.hook("compiled", () =>
+            cp(
+              join(instance.options.rootDir, "content"),
+              // The function's folder, which it runs in.
+              join(instance.options.output.serverDir, "content"),
+              { recursive: true },
+            ),
+          );
+        },
+      ],
+    }),
+    viteReact(),
+  ],
+});
+```
+
+qino.works ran this on Vercel until December 2026. On Netlify it follows from how Nitro bundles a function, and hasn't been deployed: check a page you don't prerender after your first deploy.
+
+The copy includes `.qino/images.json`, the [image manifest](/docs/guide/cli#image-manifest), so [image fields](/docs/concepts/media#image-fields) need neither `mediaFolder` nor sharp on that server.
+
+## Without a filesystem
+
+Set the two `contentSnapshot` options on `initQino`, as [Without a filesystem](/docs/guide/without-a-filesystem#set-it-up) explains:
+
+```ts title="qino/index.ts" source="examples/tanstack-start/qino/index.ts"
+import { initQino } from "@qino/cms";
+
+export default initQino({
+  contentFolder: "content",
+  mediaFolder: "public",
+  contentSnapshot: () => import("./_generated/content-snapshot.js"),
+  cli: { build: { contentSnapshot: true } },
+});
+```
+
+`qino build` writes the snapshot before the site builds, and Nitro bundles it into the server like any other import. Nothing needs copying. In dev, run `qino build --watch` next to the dev server: see [In dev](/docs/guide/without-a-filesystem#in-dev).
+
+## Why not server assets
+
+Nitro's [server assets](https://nitro.build/docs/assets#server-assets) look like a way to ship `content/` to any preset, but Nitro bundles them and serves them through its storage API, `useKV("assets:server")` (`useStorage` in earlier releases), not as files. Getters read files with `node:fs`, so they can't see them. Use the snapshot instead: it bundles the same text, and getters read it directly.

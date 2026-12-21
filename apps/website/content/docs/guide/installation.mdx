@@ -91,25 +91,6 @@ qino reads content from the file system with Node.js APIs, so getters only run i
 Prerendered pages read content at build time and need nothing at runtime. Pages rendered on request read it from the deployed server, so the content folder must exist in that server's working directory. Platforms that bundle only the files your code imports can leave it out:
 
 - **Next.js**: list the folder in `outputFileTracingIncludes` in `next.config.ts`.
-- **Nitro** (TanStack Start, Nuxt): copy the folder into the server output after compilation.
-
-```ts title="vite.config.ts"
-import { cp } from "node:fs/promises";
-import { join } from "node:path";
-
-nitro({
-  modules: [
-    (nitro) => {
-      nitro.hooks.hook("compiled", () =>
-        cp(
-          join(nitro.options.rootDir, "src/content"),
-          join(nitro.options.output.serverDir, "src/content"),
-          { recursive: true },
-        ),
-      );
-    },
-  ],
-});
-```
+- **Nitro** (TanStack Start, Nuxt): on Vercel and Netlify, copy the folder into the function once the server is compiled. See [qino with Nitro](/docs/guide/without-a-filesystem/nitro), which covers each preset.
 
 [Image fields](/docs/concepts/media#image-fields) need neither `mediaFolder` nor sharp's native binary on that server. `qino build` records each image in `.qino/images.json` inside the content folder, which ships with it.
