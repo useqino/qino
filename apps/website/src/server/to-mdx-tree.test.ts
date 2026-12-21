@@ -21,6 +21,12 @@ describe("toMdxTree", () => {
     expect(tree).toContain("Before ");
   });
 
+  test("keeps a boolean attribute, which holds no code", async () => {
+    const tree = await toMdxTree("<details open>\n\nMore.\n\n</details>\n");
+
+    expect(tree).toContain('"name":"open","value":null');
+  });
+
   test.each([
     [
       "an expression child",

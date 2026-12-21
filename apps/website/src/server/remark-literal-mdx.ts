@@ -2,7 +2,7 @@ import type { Nodes, Root } from "mdast";
 
 /**
  * Keeps MDX to what renders without evaluating code: JSX elements with literal
- * attributes. It drops expressions that hold only a comment, such as
+ * or boolean attributes. It drops expressions that hold only a comment, such as
  * `{/* note *\/}`, and throws on any other expression, a spread attribute or
  * an `import` or `export`, naming its line.
  */
@@ -16,7 +16,8 @@ export function remarkLiteralMdx() {
       for (const attribute of node.attributes) {
         if (
           attribute.type == "mdxJsxExpressionAttribute" ||
-          typeof attribute.value == "object"
+          // An expression's value is an object, a boolean attribute's null.
+          (attribute.value != null && typeof attribute.value == "object")
         ) {
           fail(node, `<${node.name}> takes literal attributes only`);
         }
