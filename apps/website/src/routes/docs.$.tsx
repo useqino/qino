@@ -1,6 +1,5 @@
 import { negotiateMarkdown } from "@qino/cms";
 import { createFileRoute, notFound } from "@tanstack/react-router";
-import { MDXRemote } from "next-mdx-remote";
 
 import { docsTree } from "../../qino/docs";
 import { CopyMarkdownButton } from "../components/docs/copy-markdown-button";
@@ -8,6 +7,7 @@ import { DocsNotFound } from "../components/docs/docs-not-found";
 import { DocsPagination } from "../components/docs/docs-pagination";
 import { DocsToc } from "../components/docs/docs-toc";
 import { DocsTocSelect } from "../components/docs/docs-toc-select";
+import { MdxBody } from "../components/docs/mdx-body";
 import { mdxComponents } from "../components/docs/mdx-components";
 import { ViewMarkdownLink } from "../components/docs/view-markdown-link";
 import { Eyebrow } from "../components/marketing/eyebrow";
@@ -87,7 +87,7 @@ function DocsPage() {
     since,
     pageMarkdown,
     toc,
-    mdx,
+    tree,
     previousNode,
     nextNode,
   } = Route.useLoaderData();
@@ -118,7 +118,7 @@ function DocsPage() {
             </div>
           ) : null}
           <div className="prose prose-invert max-w-none">
-            <MDXRemote {...mdx} components={mdxComponents} />
+            <MdxBody tree={tree} components={mdxComponents} />
           </div>
           <DocsPagination previousNode={previousNode} nextNode={nextNode} />
         </article>

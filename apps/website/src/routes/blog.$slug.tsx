@@ -1,13 +1,13 @@
 import { ArrowLeftIcon } from "@phosphor-icons/react/ssr";
 import { negotiateMarkdown } from "@qino/cms";
 import { createFileRoute } from "@tanstack/react-router";
-import { MDXRemote } from "next-mdx-remote";
 
 import { postCollection } from "../../qino/posts";
 import { PostAuthor } from "../components/blog/post-author";
 import { PostMeta } from "../components/blog/post-meta";
 import { PostNotFound } from "../components/blog/post-not-found";
 import { PostUpdatedOn } from "../components/blog/post-updated-on";
+import { MdxBody } from "../components/docs/mdx-body";
 import { mdxComponents } from "../components/docs/mdx-components";
 import { ButtonLink } from "../components/marketing/button-link";
 import { Text } from "../components/marketing/text";
@@ -91,7 +91,7 @@ export const Route = createFileRoute("/blog/$slug")({
 });
 
 function BlogPostPage() {
-  const { title, description, publishedOn, updatedOn, author, _stats, mdx } =
+  const { title, description, publishedOn, updatedOn, author, _stats, tree } =
     Route.useLoaderData();
 
   return (
@@ -105,7 +105,7 @@ function BlogPostPage() {
         </div>
       </header>
       <div className="prose prose-invert max-w-none">
-        <MDXRemote {...mdx} components={mdxComponents} />
+        <MdxBody tree={tree} components={mdxComponents} />
       </div>
       <footer className="mt-12 flex flex-wrap items-center justify-between gap-4 border-t pt-8">
         <ButtonLink to="/blog" variant="outline" size="sm">

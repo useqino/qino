@@ -4,7 +4,7 @@ import { staticFunctionMiddleware } from "@tanstack/start-static-server-function
 import { z } from "zod";
 
 import { postCollection } from "../../qino/posts";
-import { serializeMdx } from "./serialize-mdx";
+import { toMdxTree } from "./to-mdx-tree";
 
 export const getPost = createServerFn({ method: "GET" })
   .validator(z.string())
@@ -31,6 +31,6 @@ export const getPost = createServerFn({ method: "GET" })
       author,
       _stats,
       markdownUrl: postCollection.getMarkdownUrl(slug),
-      mdx: await serializeMdx(markdown),
+      tree: await toMdxTree(markdown),
     };
   });

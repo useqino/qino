@@ -1,6 +1,6 @@
 import { ArrowRightIcon } from "@phosphor-icons/react/ssr";
-import { MDXRemote, type MDXRemoteSerializeResult } from "next-mdx-remote";
 
+import { MdxBody } from "@/components/docs/mdx-body";
 import { mdxComponents } from "@/components/docs/mdx-components";
 import { Brand } from "./brand";
 import { ButtonLink } from "./button-link";
@@ -9,16 +9,18 @@ import { Title } from "./title";
 
 type StorySectionProps = {
   title: string;
-  mdx: MDXRemoteSerializeResult<Record<string, never>, Record<string, never>>;
+  tree: string;
 };
 
-export function StorySection({ title, mdx }: StorySectionProps) {
+const storyComponents = { ...mdxComponents, Brand };
+
+export function StorySection({ title, tree }: StorySectionProps) {
   return (
     <Section aria-labelledby="story-heading">
       <div className="mx-auto max-w-2xl">
         <Title id="story-heading">{title}</Title>
         <div className="prose prose-invert mt-8 max-w-none">
-          <MDXRemote {...mdx} components={{ ...mdxComponents, Brand }} />
+          <MdxBody tree={tree} components={storyComponents} />
         </div>
         <div className="mt-8">
           <ButtonLink
