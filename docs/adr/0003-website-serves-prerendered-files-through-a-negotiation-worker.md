@@ -1,3 +1,7 @@
+---
+status: superseded by ADR-0005
+---
+
 # The website serves prerendered files through a negotiation Worker
 
 qino.works moved from Vercel to Cloudflare, where its domain already lives. It deploys as a Worker that serves the prerendered pages and Markdown URLs as static assets, and doesn't render anything on request. `@qino/cms` reads content with `node:fs`, and a Worker has no filesystem holding `content/`: with Cloudflare's Vite plugin or Nitro's Cloudflare preset, even the prerender runs in workerd and fails. So the build still prerenders on Node, every Markdown URL included, and the Worker in front of the files only negotiates Markdown on page paths with `negotiateMarkdown`, then serves the matching file.
