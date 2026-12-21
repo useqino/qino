@@ -5,8 +5,8 @@ import { z } from "zod";
 
 import { docsTree } from "../../qino/docs";
 import { getDocsLinks } from "./get-docs-links";
-import { serializeMdx } from "./serialize-mdx";
 import { toDocsNode } from "./to-docs-node";
+import { toMdxTree } from "./to-mdx-tree";
 
 export const getDocsPage = createServerFn({ method: "GET" })
   .validator(z.string())
@@ -32,7 +32,7 @@ export const getDocsPage = createServerFn({ method: "GET" })
       title,
     }));
 
-    const mdx = await serializeMdx(entry.markdown);
+    const tree = await toMdxTree(entry.markdown);
 
     return {
       slug,
@@ -42,7 +42,7 @@ export const getDocsPage = createServerFn({ method: "GET" })
       pageMarkdown,
       markdownUrl: docsTree.getMarkdownUrl(node.slug),
       toc: entry._toc,
-      mdx,
+      tree,
       links,
       breadcrumbs,
       previousNode: previousNode ? toDocsNode(previousNode) : null,

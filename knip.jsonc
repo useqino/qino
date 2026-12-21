@@ -25,7 +25,10 @@
     // primitives.
     "apps/website": {
       // Also the scripts run by hand, such as scan-agent-readiness.mjs.
-      "entry": ["qino/**/*.ts", "scripts/*.mjs"]
+      "entry": ["qino/**/*.ts", "scripts/*.mjs"],
+      // remark-mdx turns on knip's MDX compiler, which would count the
+      // content as modules: qino reads it, nothing imports it.
+      "ignore": ["content/**"]
     },
     "examples/*": {
       "entry": ["qino/**/*.ts"]
