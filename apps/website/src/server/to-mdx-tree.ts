@@ -10,21 +10,20 @@ import { unified } from "unified";
 
 import { rehypeCodeTitle } from "./rehype-code-title";
 import { rehypeStripPositions } from "./rehype-strip-positions";
+import { remarkLiteralMdx } from "./remark-literal-mdx";
 
-// MDX's JSX and expressions, which `remark-rehype` keeps as they are for
-// `MdxBody` to render.
+// MDX's JSX elements, which `remark-rehype` keeps as they are for
+// `renderMdxTree` to render. `remarkLiteralMdx` leaves no other MDX node.
 const MDX_NODES: Array<Nodes["type"]> = [
-  "mdxFlowExpression",
   "mdxJsxFlowElement",
   "mdxJsxTextElement",
-  "mdxTextExpression",
-  "mdxjsEsm",
 ];
 
 const processor = unified()
   .use(remarkParse)
   .use(remarkMdx)
   .use(remarkGfm)
+  .use(remarkLiteralMdx)
   .use(remarkRehype, { passThrough: MDX_NODES })
   .use(rehypeSlug)
   .use(rehypeAutolinkHeadings, { behavior: "wrap" })

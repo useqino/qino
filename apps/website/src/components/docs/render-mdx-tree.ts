@@ -1,29 +1,29 @@
 import type { Root } from "hast";
 import { type CreateEvaluater, toJsxRuntime } from "hast-util-to-jsx-runtime";
+import type { ElementType } from "react";
 import { Fragment, jsx, jsxs } from "react/jsx-runtime";
 
-import type { MdxComponents } from "./mdx-body";
+/** What renders an MDX component, or an HTML element in place of the tag. */
+export type MdxComponents = Readonly<Record<string, ElementType>>;
 
 /**
- * Turns the JSON `toMdxTree` returns into elements. It reads a component's
- * name from `components` and evaluates nothing else: an attribute or child
- * written as a JavaScript expression, or an `import`, throws.
+ * Turns the JSON `toMdxTree` returns into elements. `toMdxTree` leaves no
+ * expression, so the only names left to resolve are components', which it
+ * reads from `components`: one missing from the map throws.
  */
 export function renderMdxTree(tree: string, components: MdxComponents) {
+  // hast-util-to-jsx-runtime reads a capitalized tag, such as `LinkGrid`, as a
+  // JavaScript name, and asks this for its value.
   const createEvaluater: CreateEvaluater = () => ({
     evaluateExpression(expression) {
       const name = expression.type == "Identifier" ? expression.name : "";
-      if (Object.hasOwn(components, name)) {
-        return components[name];
-      }
+      if (Object.hasOwn(components, name)) return components[name];
       throw new Error(
-        `MDX bodies take literal values only: \`${name || expression.type}\` would need evaluating code. Write a string attribute, or add the component to the map.`,
+        `<${name || expression.type}> isn't an MDX component: add it to the component map.`,
       );
     },
     evaluateProgram() {
-      throw new Error(
-        "MDX bodies take no `import` or `export`: they would need evaluating code.",
-      );
+      throw new Error("MDX bodies take no `import` or `export`.");
     },
   });
 

@@ -1,9 +1,6 @@
-import { type ElementType, useMemo } from "react";
+import { useMemo } from "react";
 
-import { renderMdxTree } from "./render-mdx-tree";
-
-/** What renders an MDX component, or an HTML element in place of the tag. */
-export type MdxComponents = Readonly<Record<string, ElementType>>;
+import { type MdxComponents, renderMdxTree } from "./render-mdx-tree";
 
 type MdxBodyProps = {
   /** The JSON `toMdxTree` returns. */

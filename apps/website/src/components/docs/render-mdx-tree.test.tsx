@@ -11,9 +11,17 @@ import { renderMdxTree } from "./render-mdx-tree";
 
 type StubProps = ComponentProps<"div"> & { name: string };
 
-/** Renders as `<x-name>`, so a test can see which components a body used. */
-function Stub({ name, children }: StubProps) {
-  return createElement(`x-${name.toLowerCase()}`, null, children);
+/**
+ * Renders as `<x-name>` with its props as JSON, so a test can see which
+ * components a body used, and with what.
+ */
+function Stub({ name, children, ...props }: StubProps) {
+  const sorted = Object.fromEntries(Object.entries(props).sort());
+  return createElement(
+    `x-${name.toLowerCase()}`,
+    { "data-props": JSON.stringify(sorted) },
+    children,
+  );
 }
 
 // The site's components, as stubs: the real ones need a router.
@@ -50,34 +58,33 @@ describe("renderMdxTree", () => {
       expect(html).toContain(`<x-${name.toLowerCase()}`);
     }
     for (const tag of ["a", "figure", "table"]) {
-      expect(html).toContain(`<x-${tag}>`);
+      expect(html).toContain(`<x-${tag} data-props=`);
     }
   });
 
   test("renders literal attributes and HTML elements", async () => {
     expect(
       await render('<Callout type="note">\n\nSee <kbd>K</kbd>.\n\n</Callout>'),
-    ).toBe("<x-callout><p>See <kbd>K</kbd>.</p></x-callout>");
+    ).toBe(
+      '<x-callout data-props="{&quot;type&quot;:&quot;note&quot;}"><p>See <kbd>K</kbd>.</p></x-callout>',
+    );
   });
 
-  test.each([
-    [
-      "an expression attribute",
-      '<Callout type={"note"} />',
-      "`Literal` would need evaluating code",
-    ],
-    [
-      "an expression child",
-      "Two is {1 + 1}.",
-      "`BinaryExpression` would need evaluating code",
-    ],
-    [
-      "a component missing from the map",
-      "<Missing />",
-      "`Missing` would need evaluating code",
-    ],
-    ["an import", 'import x from "y"\n\nText.', "take no `import` or `export`"],
-  ])("throws on %s instead of evaluating it", async (_, markdown, message) => {
-    await expect(render(markdown)).rejects.toThrow(message);
+  test("renders code titles, highlighting and heading anchors", async () => {
+    const html = await render(
+      '## Set it up\n\n```ts title="qino/index.ts"\nconst a = 1;\n```\n',
+    );
+
+    expect(html).toContain(
+      '<h2 id="set-it-up"><x-a data-props="{&quot;href&quot;:&quot;#set-it-up&quot;}">Set it up</x-a></h2>',
+    );
+    expect(html).toContain("&quot;data-title&quot;:&quot;qino/index.ts&quot;");
+    expect(html).toContain('<span class="hljs-keyword">const</span>');
+  });
+
+  test("throws on a component missing from the map", async () => {
+    await expect(render("<Missing />")).rejects.toThrow(
+      "<Missing> isn't an MDX component: add it to the component map.",
+    );
   });
 });

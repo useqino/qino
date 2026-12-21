@@ -10,7 +10,8 @@ set -u
 cd "$(dirname "$0")/.." || exit 2
 qino_markers=(contentFolder getPageMarkdown "for the pages that do")
 mdx_marker="to create a link in MDX"
-mdx_parser=$(ls -d ../../node_modules/.pnpm/micromark-extension-mdx-jsx@*/node_modules/micromark-extension-mdx-jsx 2>/dev/null | head -1)
+# Every installed version of the parser's JSX extension, which holds it.
+mdx_parsers=(../../node_modules/.pnpm/micromark-extension-mdx-jsx@*/node_modules/micromark-extension-mdx-jsx)
 
 assets=.output/public/assets
 if ! ls "$assets"/*.js >/dev/null 2>&1; then
@@ -19,22 +20,26 @@ if ! ls "$assets"/*.js >/dev/null 2>&1; then
 fi
 
 failed=0
-# Fails when `$2` no longer contains marker `$1`, which would pass every build,
-# or when the client's assets contain it.
+# `check <label> <marker> <source>...`: fails when a source no longer contains
+# the marker, which would pass every build, or when the client's assets do.
 check() {
-  if [ -z "$2" ] || ! grep -rqF -- "$1" "$2"; then
-    echo "$3 no longer contains \"$1\": pick another marker" >&2
-    failed=1
-  fi
-  files=$(grep -rlF -- "$1" "$assets")
+  local label=$1 marker=$2
+  shift 2
+  for source in "$@"; do
+    if ! grep -rqF -- "$marker" "$source" 2>/dev/null; then
+      echo "$label no longer contains \"$marker\" in $source: pick another marker" >&2
+      failed=1
+    fi
+  done
+  files=$(grep -rlF -- "$marker" "$assets")
   if [ -n "$files" ]; then
-    echo "$3 reached the client: \"$1\" in" $files >&2
+    echo "$label reached the client: \"$marker\" in" $files >&2
     failed=1
   fi
 }
 
 for marker in "${qino_markers[@]}"; do
-  check "$marker" ../../packages/cms/src "@qino/cms"
+  check "@qino/cms" "$marker" ../../packages/cms/src
 done
-check "$mdx_marker" "$mdx_parser" "The MDX parser"
+check "The MDX parser" "$mdx_marker" "${mdx_parsers[@]}"
 exit $failed
