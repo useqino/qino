@@ -4,7 +4,7 @@ import { postCollection } from "../../qino/posts";
 /**
  * The path of every page's Markdown: each docs page's and post's, and the
  * docs and blog index pages'. The build prerenders them all, since nothing
- * serves a Markdown URL the build didn't write (ADR 0003).
+ * serves a Markdown URL the build didn't write.
  */
 export async function getMarkdownPaths() {
   const [nodes, postSlugs] = await Promise.all([

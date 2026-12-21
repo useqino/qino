@@ -21,7 +21,19 @@ test("sends the token when given one", async () => {
   expect(fetch).toHaveBeenCalledWith(
     expect.any(String),
     expect.objectContaining({
-      headers: { Authorization: "Bearer secret" },
+      headers: expect.objectContaining({ Authorization: "Bearer secret" }),
+    }),
+  );
+});
+
+test("names itself, as GitHub requires: workerd's fetch sends no User-Agent", async () => {
+  const fetch = vi.fn(async () => Response.json({ stargazers_count: 12 }));
+  vi.stubGlobal("fetch", fetch);
+  await getGithubStars();
+  expect(fetch).toHaveBeenCalledWith(
+    expect.any(String),
+    expect.objectContaining({
+      headers: expect.objectContaining({ "User-Agent": "qino.works" }),
     }),
   );
 });

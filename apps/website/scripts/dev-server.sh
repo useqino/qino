@@ -22,7 +22,7 @@ case $action in
   start | preview)
     server=(node_modules/.bin/vite dev --port "$port" --strictPort)
     if [ "$action" = preview ]; then
-      if [ ! -d .output/public ]; then
+      if [ ! -d dist/client ]; then
         echo "no build to serve: run \`pnpm turbo run build --filter=website\` first" >&2
         exit 1
       fi

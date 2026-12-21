@@ -1,7 +1,8 @@
 qino/_generated/
 *.tsbuildinfo
-.nitro/
-.output/
+dist/
+.wrangler/
+.dev.vars*
 public/llms.txt
 public/llms-full.txt
 public/index.md

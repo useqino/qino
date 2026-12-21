@@ -16,5 +16,5 @@
       "@/*": ["./src/*"]
     }
   },
-  "include": ["src", "qino", "vite.config.ts"]
+  "include": ["src", "qino", "build", "vite.config.ts"]
 }

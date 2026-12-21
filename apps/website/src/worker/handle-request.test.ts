@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 
-import { type Assets, handleRequest } from "./handle-request";
+import { prerenderHeader } from "../lib/prerender-header";
+import { type Assets, handleRequest, type Render } from "./handle-request";
 
 type StaticFile = { body: string; type: string };
 
@@ -57,11 +58,34 @@ const assets: Assets = {
   },
 };
 
+// Stands in for TanStack Start: renders the paths in `files`, as it renders
+// routes, and answers 404 to any other, as its not-found pages do.
+const rendered: string[] = [];
+const render: Render = async (request) => {
+  const { pathname } = new URL(request.url);
+  rendered.push(pathname);
+  return new Response(`<h1>Rendered ${pathname}</h1>`, {
+    status: files[pathname] && !pathname.endsWith("404") ? 200 : 404,
+    headers: { "Content-Type": "text/html; charset=utf-8" },
+  });
+};
+
 function get(path: string, accept?: string, method = "GET") {
   const headers = accept ? { Accept: accept } : undefined;
   return handleRequest(
     new Request(`https://www.qino.works${path}`, { method, headers }),
     assets,
+    render,
+  );
+}
+
+function prerender(path: string) {
+  return handleRequest(
+    new Request(`http://localhost${path}`, {
+      headers: { [prerenderHeader]: "http://127.0.0.1:4000" },
+    }),
+    assets,
+    render,
   );
 }
 
@@ -265,10 +289,75 @@ test("a 404 ignores the not-found page's validators, so it never answers 304", a
         headers: { "If-None-Match": '"/docs/404"' },
       }),
       assets,
+      render,
     );
 
     expect(response.status, path).toBe(404);
     expect(await response.text(), path).toBe("<h1>Docs page not found</h1>");
     expect(response.headers.get("ETag"), path).toBeNull();
   }
+});
+
+test("a request the build prerenders goes to Start, even where a file answers", async () => {
+  rendered.length = 0;
+  const response = await prerender("/docs/guide/cli");
+
+  expect(response.status).toBe(200);
+  expect(await response.text()).toBe("<h1>Rendered /docs/guide/cli</h1>");
+  expect(rendered).toEqual(["/docs/guide/cli"]);
+});
+
+test("a not-found page the build prerenders answers 200, so the prerenderer writes it", async () => {
+  for (const path of ["/docs/404", "/blog/404", "/404"]) {
+    const response = await prerender(path);
+
+    expect(response.status, path).toBe(200);
+    expect(await response.text(), path).toBe(`<h1>Rendered ${path}</h1>`);
+  }
+});
+
+test("any other path the build prerenders keeps Start's 404, so a broken link fails the build", async () => {
+  expect((await prerender("/docs/nope")).status).toBe(404);
+});
+
+test("a path no file or not-found page answers goes to Start", async () => {
+  const noFiles: Assets = {
+    fetch: async () => new Response("Not found", { status: 404 }),
+  };
+  const response = await handleRequest(
+    new Request("https://www.qino.works/docs/new"),
+    noFiles,
+    render,
+  );
+
+  expect(await response.text()).toBe("<h1>Rendered /docs/new</h1>");
+});
+
+test("a path a file answers never reaches Start", async () => {
+  rendered.length = 0;
+  for (const path of ["/", "/docs/guide/cli", "/docs/nope", "/nope"]) {
+    await get(path);
+    await get(path, "text/markdown");
+  }
+
+  expect(rendered).toEqual([]);
+});
+
+test("the prerender header does nothing on a request from outside the build", async () => {
+  rendered.length = 0;
+  for (const [origin, collector] of [
+    ["https://www.qino.works", "http://127.0.0.1:4000"],
+    ["http://localhost", "https://example.com"],
+  ]) {
+    const response = await handleRequest(
+      new Request(`${origin}/docs/guide/cli`, {
+        headers: { [prerenderHeader]: collector },
+      }),
+      assets,
+      render,
+    );
+
+    expect(await response.text(), origin).toBe("<h1>CLI</h1>");
+  }
+  expect(rendered).toEqual([]);
 });

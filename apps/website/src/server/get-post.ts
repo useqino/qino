@@ -1,14 +1,14 @@
 import { notFound } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
-import { staticFunctionMiddleware } from "@tanstack/start-static-server-functions";
 import { z } from "zod";
 
 import { postCollection } from "../../qino/posts";
+import { freezeAtBuildMiddleware } from "./freeze-at-build-middleware";
 import { toMdxTree } from "./to-mdx-tree";
 
 export const getPost = createServerFn({ method: "GET" })
   .validator(z.string())
-  .middleware([staticFunctionMiddleware])
+  .middleware([freezeAtBuildMiddleware])
   .handler(async ({ data: slug }) => {
     const slugs = await postCollection.getAllSlugs();
     if (!slugs.includes(slug)) throw notFound();

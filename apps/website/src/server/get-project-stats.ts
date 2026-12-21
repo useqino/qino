@@ -1,9 +1,9 @@
 import { createServerFn } from "@tanstack/react-start";
-import { staticFunctionMiddleware } from "@tanstack/start-static-server-functions";
 
 import { fetchProjectStats } from "@/lib/fetch-project-stats";
+import { freezeAtBuildMiddleware } from "./freeze-at-build-middleware";
 
 /** Build-time snapshot, refreshed in the browser by `useProjectStats`. */
 export const getProjectStats = createServerFn({ method: "GET" })
-  .middleware([staticFunctionMiddleware])
+  .middleware([freezeAtBuildMiddleware])
   .handler(() => fetchProjectStats({ githubToken: process.env.GITHUB_TOKEN }));

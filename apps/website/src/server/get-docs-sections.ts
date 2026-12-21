@@ -1,11 +1,11 @@
 import { createServerFn } from "@tanstack/react-start";
-import { staticFunctionMiddleware } from "@tanstack/start-static-server-functions";
 
 import { docsTree } from "../../qino/docs";
+import { freezeAtBuildMiddleware } from "./freeze-at-build-middleware";
 import { getDocsLinks } from "./get-docs-links";
 
 export const getDocsSections = createServerFn({ method: "GET" })
-  .middleware([staticFunctionMiddleware])
+  .middleware([freezeAtBuildMiddleware])
   .handler(async () => {
     const nodes = await docsTree.getTree();
 
