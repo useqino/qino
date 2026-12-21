@@ -1,10 +1,10 @@
 import { createServerFn } from "@tanstack/react-start";
-import { staticFunctionMiddleware } from "@tanstack/start-static-server-functions";
 
 import { postCollection } from "../../qino/posts";
+import { freezeAtBuildMiddleware } from "./freeze-at-build-middleware";
 
 export const getPosts = createServerFn({ method: "GET" })
-  .middleware([staticFunctionMiddleware])
+  .middleware([freezeAtBuildMiddleware])
   .handler(async () => {
     const posts = await postCollection.getEntries();
 

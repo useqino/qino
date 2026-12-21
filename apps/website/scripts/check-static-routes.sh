@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Fails when a static route has nothing to serve it on Cloudflare, after a
-# website build: `apps/website/scripts/check-static-routes.sh`. Nothing renders
-# on request there (ADR 0003), so each path in the route tree without a `$`
-# needs a prerendered file in the build's public output, or a `_redirects`
-# line, or it answers 404.
+# website build: `apps/website/scripts/check-static-routes.sh`. The Worker
+# answers a path without a file with a not-found page, so each path in the route
+# tree without a `$` needs a prerendered file in the build's public output, or a
+# `_redirects` line, or it answers 404.
 set -u
 cd "$(dirname "$0")/.." || exit 2
-public=.output/public
+public=dist/client
 if [ ! -f "$public/index.html" ]; then
   echo "no prerendered pages: build the website first" >&2
   exit 2

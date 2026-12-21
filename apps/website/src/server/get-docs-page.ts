@@ -1,16 +1,16 @@
 import { notFound } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
-import { staticFunctionMiddleware } from "@tanstack/start-static-server-functions";
 import { z } from "zod";
 
 import { docsTree } from "../../qino/docs";
+import { freezeAtBuildMiddleware } from "./freeze-at-build-middleware";
 import { getDocsLinks } from "./get-docs-links";
 import { toDocsNode } from "./to-docs-node";
 import { toMdxTree } from "./to-mdx-tree";
 
 export const getDocsPage = createServerFn({ method: "GET" })
   .validator(z.string())
-  .middleware([staticFunctionMiddleware])
+  .middleware([freezeAtBuildMiddleware])
   .handler(async ({ data: slug }) => {
     const flat = await docsTree.getFlatTree();
     const node = flat.find((candidate) => candidate.slug == slug);

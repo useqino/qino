@@ -18,7 +18,7 @@
     "pack:cms": "pnpm --filter @qino/cms run pack",
     "lint": "turbo run lint",
     "knip": "knip",
-    "check": "export CI=true && pnpm build --output-logs=errors-only && pnpm --filter website check-client-bundle && pnpm --filter website check-static-routes && pnpm check-types && pnpm biome check . && pnpm format:content:check && pnpm knip && pnpm --filter @qino/cms check-dist && pnpm --filter @qino/tooling check-dist && pnpm test --output-logs=errors-only"
+    "check": "export CI=true && pnpm build --output-logs=errors-only && pnpm --filter website check-client-bundle && pnpm --filter website check-static-routes && pnpm --filter website check-worker && pnpm check-types && pnpm biome check . && pnpm format:content:check && pnpm knip && pnpm --filter @qino/cms check-dist && pnpm --filter @qino/tooling check-dist && pnpm test --output-logs=errors-only"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.8",

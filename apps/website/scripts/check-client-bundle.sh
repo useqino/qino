@@ -13,7 +13,7 @@ mdx_marker="to create a link in MDX"
 # Every installed version of the parser's JSX extension, which holds it.
 mdx_parsers=(../../node_modules/.pnpm/micromark-extension-mdx-jsx@*/node_modules/micromark-extension-mdx-jsx)
 
-assets=.output/public/assets
+assets=dist/client/assets
 if ! ls "$assets"/*.js >/dev/null 2>&1; then
   echo "no client scripts: build the website first" >&2
   exit 2

@@ -18,8 +18,9 @@ Use the workspace commands so qino resolves its content and config relative to
 `apps/website`. The website build validates content and generates qino types before
 Vite runs. Keep `src/routeTree.gen.ts` in version control; Vite regenerates it.
 
-The build prerenders every page, and every page's Markdown, into Nitro's public
-output, `.output/public`: Cloudflare renders nothing on request (ADR 0003).
+The build runs the site's Worker in workerd through Cloudflare's Vite plugin,
+where getters read the content snapshot `qino build` writes, and prerenders every
+page, and every page's Markdown, into `dist/client`.
 Workers Builds deploys `main` to production at `www.qino.works`, and every other
 branch to a preview on workers.dev, and Cloudflare Web Analytics, set up on the
 zone, measures visits and Core Web Vitals without a script in the site.
@@ -27,24 +28,30 @@ zone, measures visits and Core Web Vitals without a script in the site.
 it in the browser.
 `/migrate-from-contentlayer` redirects to it through `_redirects`.
 
-The docs tree and compiled MDX are also generated during prerendering using
-TanStack's experimental static-server-functions middleware. Production client
-navigation fetches these results from `/__tsr/staticServerFnCache/*.json` rather
-than compiling MDX through a server-function request, so they deploy with the
-HTML in `.output/public`. The Start server runtime only runs in `vite dev` and
-during prerendering.
+The docs tree and MDX trees are also generated during prerendering, through
+`freezeAtBuildMiddleware`, which wraps TanStack's experimental
+static-server-functions middleware. Production client navigation fetches these
+results from `/__tsr/staticServerFnCache/*.json` rather than running a server
+function, so they deploy with the HTML in `dist/client`. TanStack's own step
+writes them with `node:fs`, which workerd lacks, so the Worker sends each result
+to a collector the build runs (`build/start-static-result-collector.ts`), which
+writes the file. Start runs in `vite dev`, during prerendering, and on a deploy
+only for a path that no file or not-found page answers.
 
 `pnpm --filter website preview` runs `wrangler dev` for local production checks:
-it serves `.output/public` through the Cloudflare Worker in `src/worker`, which
-negotiates Markdown on pages with page Markdown (ADR 0003), and answers an
-unknown path with the nearest not-found page and a 404. Build first.
+it serves `dist/client` through the Cloudflare Worker in `src/worker`, which
+negotiates Markdown on pages with page Markdown, and answers an unknown path with
+the nearest not-found page and a 404. Build first.
 
 Links preload on intent (hover, focus, or touch). Docs loader results stay fresh
 while retained in the router's cache, using its default retention period. Content
 updates require a rebuild; refresh an open page to pick up the new deployment.
+`pnpm --filter website dev` runs `qino build --watch` next to `vite dev`, both in
+workerd, so a content edit rewrites the snapshot and shows on the next load.
 Development uses live server functions and marks docs loaders stale immediately,
-so revisiting a page refreshes its content. Content edits do not trigger automatic
-hot reload. Internal documentation links in MDX use the router and intent
+so revisiting a page refreshes its content. Variables such as `GITHUB_TOKEN` go in
+a gitignored `.dev.vars`; the build calls GitHub without a token, so star and
+download counts are frozen at build time and no secret is deployed. Internal documentation links in MDX use the router and intent
 preloading; external links, downloads, and heading anchors use native links.
 Unknown docs slugs are checked
 against the docs tree, and unknown post slugs against the posts' slugs, before
@@ -95,6 +102,7 @@ pnpm --filter website check-types
 pnpm --filter website test
 pnpm --filter website check-client-bundle    # after a build: qino stays out of the browser's assets
 pnpm --filter website check-static-routes    # after a build: every static route has a prerendered file or a redirect
+pnpm --filter website check-worker           # after a build: probes the build served through the Worker in workerd
 pnpm biome check .
 ```
 

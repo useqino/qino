@@ -1,11 +1,11 @@
 import { createServerFn } from "@tanstack/react-start";
-import { staticFunctionMiddleware } from "@tanstack/start-static-server-functions";
 
 import { snippetCollection } from "../../qino/snippets";
+import { freezeAtBuildMiddleware } from "./freeze-at-build-middleware";
 import { highlightSnippet } from "./highlight-snippet";
 
 export const getSnippets = createServerFn({ method: "GET" })
-  .middleware([staticFunctionMiddleware])
+  .middleware([freezeAtBuildMiddleware])
   .handler(async () => {
     const [pipelineFiles, pipelineDefine, pipelineQuery, relationsPosts] =
       await Promise.all(

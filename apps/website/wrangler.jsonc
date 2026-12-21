@@ -14,8 +14,6 @@
   // needs this block. Previews share the settings below.
   "previews": {},
   "assets": {
-    // The build's prerendered pages, Markdown URLs and assets.
-    "directory": ".output/public",
     "binding": "ASSETS",
     // The build writes `docs/index.html`: serve it at `/docs`, the canonical
     // URL, and redirect `/docs/` there.

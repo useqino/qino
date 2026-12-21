@@ -1,5 +1,6 @@
 import { negotiateMarkdown } from "@qino/cms";
 
+import { getPrerenderCollector } from "../lib/get-prerender-collector";
 import { notFoundPages } from "../lib/not-found-pages";
 import { getNotFoundPage } from "./get-not-found-page";
 import { getPageMarkdownLink } from "./get-page-markdown-link";
@@ -8,13 +9,32 @@ export type Assets = {
   fetch: (input: Request | string) => Promise<Response>;
 };
 
+/** Renders a request with TanStack Start. */
+export type Render = (request: Request) => Response | Promise<Response>;
+
 /**
  * Serves the prerendered site, negotiating Markdown on pages that have it, and
  * answers an unknown path with the nearest not-found page, or qino's Markdown
- * 404 when the request wants Markdown.
+ * 404 when the request wants Markdown. Start renders what no file answers, and
+ * every request the build prerenders.
  */
-export async function handleRequest(request: Request, assets: Assets) {
+export async function handleRequest(
+  request: Request,
+  assets: Assets,
+  render: Render,
+) {
   const url = new URL(request.url);
+  if (getPrerenderCollector(request)) {
+    const rendered = await render(request);
+    // Start's prerenderer fails on a 404, which a not-found page answers.
+    if (notFoundPages.includes(url.pathname) && rendered.status == 404) {
+      return new Response(rendered.body, {
+        status: 200,
+        headers: rendered.headers,
+      });
+    }
+    return rendered;
+  }
   // A Markdown URL's trailing-slash form redirects to it, as a page's does.
   if (url.pathname.endsWith(".md/")) {
     url.pathname = url.pathname.replace(/\/+$/, "");
@@ -57,6 +77,8 @@ export async function handleRequest(request: Request, assets: Assets) {
         });
         answer.headers.delete("ETag");
         answer.headers.delete("Last-Modified");
+      } else {
+        answer = await render(request);
       }
     }
   }
