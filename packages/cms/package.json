@@ -45,7 +45,7 @@
   "dependencies": {
     "@standard-schema/spec": "1.1.0",
     "consola": "3.4.2",
-    "es-toolkit": "1.53.2",
+    "es-toolkit": "1.54.0",
     "github-slugger": "2.0.0",
     "htmlparser2": "12.0.0",
     "jiti": "2.7.0",
